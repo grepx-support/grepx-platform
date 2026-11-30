@@ -13,6 +13,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 LOG_COMPONENT=setup; . platform/tools/log.sh; . platform/tools/python.sh
+# grepx-platform is the kit, not a workspace: run setup from the product repo that links it (its ./workspace.sh).
+[ -f requirements.txt ] && [ -f config/services.ini ] || die "this is the platform kit, not a workspace - run scripts/setup.sh from the product repo (after its ./workspace.sh), e.g. grepx-ocean-studio"
 case "${1:-install}" in
   install|reset|db|list) MODE="${1:-install}"; TARGET="${2:-all}" ;;
   *) MODE=install; TARGET="$1" ;;
