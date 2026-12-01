@@ -70,3 +70,12 @@
 .sm-charts.n2 { grid-template-columns: 1fr 1fr; } .sm-charts.n4 { grid-template-columns: 1fr 1fr; }
 .sm-charts.n6, .sm-charts.n8 { grid-template-columns: 1fr 1fr 1fr; }
 .sm-charts > section h3 { margin: 0 0 4px; font-size: 14px; }
+
+/* Replay and paper trading (chart/ReplayBar.jsx, paper/PaperPanel.jsx). */
+.sm-trade { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.sm-replay { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sm-paper .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sm-paper input[type=number] { width: 90px; }
+.sm-paper p { margin: 4px 0 0; }
+.sm-buy { background: #1a7f52; color: #fff; border-color: #1a7f52; } .sm-sell { background: #B42318; color: #fff; border-color: #B42318; }
+.sm-paper-err { color: #B42318; }

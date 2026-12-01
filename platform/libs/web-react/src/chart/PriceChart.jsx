@@ -5,7 +5,7 @@
  */
 // PriceChart: candles with zoom and pan; 100+ indicators and the user's own scripts on the price or in panels below; a
 // strategy script backtests and shows its trades on the candles and its report underneath; 18 drawing tools (kept per
-// instrument, drawKey) - for every product and every
+// instrument, drawKey); bar replay with paper trading (one simulated account per user); alerts - for every product and every
 // asset class that has prices. Engine: lightweight-charts (own chunk). What a user adds stays with this chart in their
 // browser (storageKey); `library`, `layouts` and `alerts` ({list, save, remove}) are where the product keeps the team's
 // saved scripts, chart layouts and alerts (`where` = {asset_class, instrument} for an alert).
@@ -21,6 +21,10 @@ import { DrawToolbar } from "../draw/DrawToolbar.jsx";
 import { IndicatorPicker } from "./IndicatorPicker.jsx";
 import { LayoutMenu } from "./LayoutMenu.jsx";
 import { AlertPanel } from "./AlertPanel.jsx";
+import { ReplayBar } from "./ReplayBar.jsx";
+import { useReplay } from "./useReplay.js";
+import { PaperPanel } from "../paper/PaperPanel.jsx";
+import { fillMarkers, loadAccount, saveAccount } from "../paper/store.js";
 import { indicatorLayer, scriptLayer } from "./layers.js";
 import { ParamFields } from "./ParamFields.jsx";
 import { instance, loadPicked, savePicked, toBars } from "./plots.js";
@@ -74,15 +78,23 @@ function useScriptResults(bars, picked, run) {
 
 export function PriceChart({ bars: rows, storageKey = "default", drawKey = storageKey, height = 520, library = null, layouts = null, alerts = null, where = null, load = openEngine, run = runScript, editorLoad }) {
   const box = useRef(null);
-  const bars = useMemo(() => toBars(rows), [rows]);
+  const all = useMemo(() => toBars(rows), [rows]);
+  const [account] = useState(loadAccount);
+  const [, setPaperTick] = useState(0);
+  const paperChanged = () => { saveAccount(account); setPaperTick((n) => n + 1); };
+  const replay = useReplay(all.length, (i) => { if (account.hasWork(drawKey)) { account.bar(drawKey, all[i], all[i].time); paperChanged(); } });
+  const bars = useMemo(() => (replay.on ? all.slice(0, replay.idx + 1) : all), [all, replay.on, replay.idx]);
   const [, setDrawTick] = useState(0);
   const [engine, state] = useEngine(box, load, () => setDrawTick((n) => n + 1));
   const [picked, setPicked] = useState(() => loadPicked(storageKey).map(restore).filter(Boolean));
   const [panel, setPanel] = useState(null), [editing, setEditing] = useState(null);
   const results = useScriptResults(bars, picked, run);
-  const layers = useMemo(() => picked.map((inst, n) => (inst.type === "script"
+  const fills = fillMarkers(account, drawKey);
+  const fillKey = fills.length;
+  const layers = useMemo(() => [...picked.map((inst, n) => (inst.type === "script"
     ? (results[inst.id]?.result ? scriptLayer(inst.id, results[inst.id].result, bars) : { id: inst.id, error: results[inst.id]?.error?.message || "running" })
-    : indicatorLayer(bars, inst, n))), [picked, results, bars]);
+    : indicatorLayer(bars, inst, n))), { id: "paper", overlay: true, plots: [], out: {}, levels: [], markers: fills.filter((m) => m.time <= (bars.at(-1)?.time ?? 0)) }],
+  [picked, results, bars, fillKey]);                                               // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (state !== "ready" || !engine.current) return;
     const e = engine.current;
@@ -92,8 +104,8 @@ export function PriceChart({ bars: rows, storageKey = "default", drawKey = stora
     if (state !== "ready" || !engine.current) return;
     engine.current.layer.setContext(drawKey, 86400);
     engine.current.layer.setBars(bars);
-    engine.current.chart.timeScale().fitContent();
-  }, [state, drawKey, bars, engine]);
+    if (!replay.on) engine.current.chart.timeScale().fitContent();
+  }, [state, drawKey, bars, engine, replay.on]);
   const change = (list) => { setPicked(list); savePicked(storageKey, list.map(({ id, type, params, script, inputs }) => ({ id, type, params, script, inputs }))); };
   const runOnChart = (script) => {
     const at = picked.findIndex((x) => x.type === "script" && x.script.name === script.name);
@@ -111,6 +123,7 @@ export function PriceChart({ bars: rows, storageKey = "default", drawKey = stora
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "pick" ? null : { kind: "pick" })} aria-expanded={panel?.kind === "pick"}>+ Indicator</button>
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "script" ? null : { kind: "script" })} aria-expanded={panel?.kind === "script"}>{"</>"} Scripts</button>
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "draw" ? null : { kind: "draw" })} aria-expanded={panel?.kind === "draw"}>✎ Draw</button>
+        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "trade" ? null : { kind: "trade" })} aria-expanded={panel?.kind === "trade"}>⏯ Replay &amp; trade</button>
         {alerts && where ? <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "alert" ? null : { kind: "alert" })} aria-expanded={panel?.kind === "alert"}>🔔 Alert</button> : null}
         {picked.map((inst) => (
           <span key={inst.id} className={`sm-chart-chip ${errorOf(inst.id) ? "bad" : ""}`} title={errorOf(inst.id)?.message || (INDICATORS[inst.type]?.description ?? "Your script")}>
@@ -124,6 +137,8 @@ export function PriceChart({ bars: rows, storageKey = "default", drawKey = stora
           onChange={(v) => change(picked.map((x) => (x.id === editing ? (x.type === "script" ? { ...x, inputs: v } : { ...x, params: v }) : x)))} /> : null}
       </div>
       {panel?.kind === "pick" ? <IndicatorPicker onClose={() => setPanel(null)} onPick={(type) => { change([...picked, instance({ id: newId(), type })]); setPanel(null); }} /> : null}
+      {panel?.kind === "trade" ? <div className="sm-trade"><ReplayBar replay={replay} bars={all} />
+        <PaperPanel account={account} symbol={drawKey} price={bars.at(-1)?.close} time={bars.at(-1)?.time} onChange={paperChanged} /></div> : null}
       {panel?.kind === "alert" ? <AlertPanel alerts={alerts} where={where} picked={picked} last={bars.at(-1)?.close} onClose={() => setPanel(null)} /> : null}
       {panel?.kind === "draw" ? <DrawToolbar layer={engine.current?.layer} /> : null}
       {panel?.kind === "script" ? <ScriptPanel library={library} error={panel.for ? errorOf(panel.for) : null} onRun={runOnChart} onClose={() => setPanel(null)} editorLoad={editorLoad} /> : null}
