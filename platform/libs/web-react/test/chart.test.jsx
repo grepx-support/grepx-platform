@@ -85,3 +85,20 @@ describe("PriceChart layouts and drawing tools", () => {
     expect(screen.getByTitle("Fib retracement")).toBeTruthy();
   });
 });
+
+describe("PriceChart alerts", () => {
+  it("makes a price alert at the last close and one on a chart indicator", async () => {
+    localStorage.clear();
+    const { L } = fakeEngine();
+    const alerts = { list: vi.fn(async () => []), save: vi.fn(async (a) => a), remove: vi.fn() };
+    render(<PriceChart bars={ROWS} storageKey="a" alerts={alerts} where={{ asset_class: "crypto", instrument: "CRYPTO:BTC" }} load={async () => L} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByText("🔔 Alert"));
+    await act(async () => { fireEvent.click(screen.getByText("Create alert")); });
+    expect(alerts.save.mock.calls[0][0]).toMatchObject({ kind: "price", op: "crosses_above", value: 160, asset_class: "crypto", instrument: "CRYPTO:BTC" });
+    fireEvent.change(screen.getByLabelText("When"), { target: { value: "i2" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "70" } });
+    await act(async () => { fireEvent.click(screen.getByText("Create alert")); });
+    expect(alerts.save.mock.calls[1][0]).toMatchObject({ kind: "indicator", indicator: { type: "rsi" }, value: 70 });
+  });
+});

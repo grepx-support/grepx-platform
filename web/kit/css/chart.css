@@ -54,3 +54,7 @@
 .sm-draw-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
 .sm-layouts { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
 .sm-layouts input { width: 170px; }
+.sm-alerts { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.sm-alerts .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sm-alerts input[type=number] { width: 110px; } .sm-alerts input[aria-label^=Webhook] { width: 260px; }
+.sm-alerts ul { margin: 0; padding-left: 18px; } .sm-alerts li { display: flex; gap: 8px; align-items: center; }

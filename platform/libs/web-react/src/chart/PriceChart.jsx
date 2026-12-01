@@ -7,8 +7,8 @@
 // strategy script backtests and shows its trades on the candles and its report underneath; 18 drawing tools (kept per
 // instrument, drawKey) - for every product and every
 // asset class that has prices. Engine: lightweight-charts (own chunk). What a user adds stays with this chart in their
-// browser (storageKey); `library` and `layouts` ({list, save, remove}) are where the product keeps the team's saved
-// scripts and chart layouts.
+// browser (storageKey); `library`, `layouts` and `alerts` ({list, save, remove}) are where the product keeps the team's
+// saved scripts, chart layouts and alerts (`where` = {asset_class, instrument} for an alert).
 //   <PriceChart bars={[{time: "2026-12-01", open, high, low, close, volume}]} storageKey="crypto" library={scriptsOf(sea)} />
 import { useEffect, useMemo, useRef, useState } from "react";
 import { INDICATORS, indicatorLabel } from "../ta/indicators.js";
@@ -20,6 +20,7 @@ import { bindDrawing } from "../draw/input.js";
 import { DrawToolbar } from "../draw/DrawToolbar.jsx";
 import { IndicatorPicker } from "./IndicatorPicker.jsx";
 import { LayoutMenu } from "./LayoutMenu.jsx";
+import { AlertPanel } from "./AlertPanel.jsx";
 import { indicatorLayer, scriptLayer } from "./layers.js";
 import { ParamFields } from "./ParamFields.jsx";
 import { instance, loadPicked, savePicked, toBars } from "./plots.js";
@@ -71,7 +72,7 @@ function useScriptResults(bars, picked, run) {
   return results;
 }
 
-export function PriceChart({ bars: rows, storageKey = "default", drawKey = storageKey, height = 520, library = null, layouts = null, load = openEngine, run = runScript, editorLoad }) {
+export function PriceChart({ bars: rows, storageKey = "default", drawKey = storageKey, height = 520, library = null, layouts = null, alerts = null, where = null, load = openEngine, run = runScript, editorLoad }) {
   const box = useRef(null);
   const bars = useMemo(() => toBars(rows), [rows]);
   const [, setDrawTick] = useState(0);
@@ -110,6 +111,7 @@ export function PriceChart({ bars: rows, storageKey = "default", drawKey = stora
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "pick" ? null : { kind: "pick" })} aria-expanded={panel?.kind === "pick"}>+ Indicator</button>
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "script" ? null : { kind: "script" })} aria-expanded={panel?.kind === "script"}>{"</>"} Scripts</button>
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "draw" ? null : { kind: "draw" })} aria-expanded={panel?.kind === "draw"}>✎ Draw</button>
+        {alerts && where ? <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "alert" ? null : { kind: "alert" })} aria-expanded={panel?.kind === "alert"}>🔔 Alert</button> : null}
         {picked.map((inst) => (
           <span key={inst.id} className={`sm-chart-chip ${errorOf(inst.id) ? "bad" : ""}`} title={errorOf(inst.id)?.message || (INDICATORS[inst.type]?.description ?? "Your script")}>
             <button type="button" onClick={() => setEditing(editing === inst.id ? null : inst.id)}>{labelOf(inst, results)}</button>
@@ -122,6 +124,7 @@ export function PriceChart({ bars: rows, storageKey = "default", drawKey = stora
           onChange={(v) => change(picked.map((x) => (x.id === editing ? (x.type === "script" ? { ...x, inputs: v } : { ...x, params: v }) : x)))} /> : null}
       </div>
       {panel?.kind === "pick" ? <IndicatorPicker onClose={() => setPanel(null)} onPick={(type) => { change([...picked, instance({ id: newId(), type })]); setPanel(null); }} /> : null}
+      {panel?.kind === "alert" ? <AlertPanel alerts={alerts} where={where} picked={picked} last={bars.at(-1)?.close} onClose={() => setPanel(null)} /> : null}
       {panel?.kind === "draw" ? <DrawToolbar layer={engine.current?.layer} /> : null}
       {panel?.kind === "script" ? <ScriptPanel library={library} error={panel.for ? errorOf(panel.for) : null} onRun={runOnChart} onClose={() => setPanel(null)} editorLoad={editorLoad} /> : null}
       {state !== "ready" && state !== "loading" ? <p className="sm-chart-msg">{state}</p> : null}
