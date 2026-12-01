@@ -29,7 +29,12 @@ def nexus_up(timeout: float = 1.0) -> bool:
 
 def nexus_binary(path: Path) -> Path:
     """The C++ nexus_server, copied manually into platform/nexus-server/bin/."""
-    return path / "bin" / ("nexus_server.exe" if os.name == "nt" else "nexus_server")
+    if os.name == "nt":
+        exe = path / "bin" / "nexus_server.exe"
+        if exe.is_file():
+            return exe
+        return path / "bin" / "nexus_server"
+    return path / "bin" / "nexus_server"
 
 
 def nexus_log(pid: int | None = None) -> Path:
