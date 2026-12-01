@@ -8,15 +8,26 @@
 // hands in its own esbuild (this package has no node_modules of its own).
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SCRIPT_WORKER = fileURLToPath(new URL("../src/script/worker.js", import.meta.url));
+
+/** The script worker (user scripts run there, cut off from the network) built to text, for the page to start from a blob. */
+async function workerSource(esbuild, root) {
+  const r = await esbuild.build({ entryPoints: [SCRIPT_WORKER], bundle: true, write: false, format: "esm", platform: "browser", target: ["es2022"],
+    minify: true, legalComments: "none", absWorkingDir: root, nodePaths: [path.join(root, "node_modules")], preserveSymlinks: true, logLevel: "warning" });
+  return r.outputFiles[0].text;
+}
 
 /** buildProduct({ esbuild, root: <apps/web-src>, out: <apps/web/modules/react> }) - entries are src/entries/*.jsx, one per legacy module. */
 export async function buildProduct({ esbuild, root, out }) {
   const entries = readdirSync(path.join(root, "src/entries")).filter((f) => /\.jsx?$/.test(f)).sort().map((f) => `src/entries/${f}`);
   rmSync(out, { recursive: true, force: true });
+  const worker = await workerSource(esbuild, root);
   await esbuild.build({
     entryPoints: entries, outdir: out, bundle: true, splitting: true, format: "esm", platform: "browser", target: ["es2022"],
     jsx: "automatic", minify: true, external: ["/assets/*"], legalComments: "none", charset: "utf8", logLevel: "warning",
-    entryNames: "[name]", chunkNames: "chunks/[name]-[hash]", define: { "process.env.NODE_ENV": '"production"' }, absWorkingDir: root,
+    entryNames: "[name]", chunkNames: "chunks/[name]-[hash]", define: { "process.env.NODE_ENV": '"production"', __GREPX_SCRIPT_WORKER__: JSON.stringify(worker) }, absWorkingDir: root,
     nodePaths: [path.join(root, "node_modules")], preserveSymlinks: true,
     loader: { ".css": "text" },             // engines (the Sheet's) bring their styles as text, put in the page when they open
   });

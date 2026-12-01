@@ -5,4 +5,4 @@
  */
 // The chart engine behind every PriceChart: TradingView's lightweight-charts (Apache-2.0), loaded only when a chart opens
 // (its own chunk). Products that show charts install it (npm i lightweight-charts).
-export { createChart, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, LineType } from "lightweight-charts";
+export { createChart, createSeriesMarkers, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, LineType } from "lightweight-charts";
