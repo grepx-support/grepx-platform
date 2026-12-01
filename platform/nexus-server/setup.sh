@@ -23,5 +23,5 @@ else
 fi
 log_info "2/2 database $DB"
 "$PY" prepare_db.py "$DB" "${NEXUS_USERNAME:-demo}" "${NEXUS_PASSWORD:-demo}" 2>&1 | log_each
-[ -f "$ROOT/.venv/bin/python" ] && "$ROOT/.venv/bin/python" "$ROOT/platform/tools/grepx_tools/nexus_accounts.py" 2>&1 | log_each
+[ -d "$ROOT/.venv" ] && "$PY" "$ROOT/platform/tools/grepx_tools/nexus_accounts.py" 2>&1 | log_each
 log_ok "nexus-server ready"
