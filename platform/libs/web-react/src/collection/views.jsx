@@ -7,6 +7,8 @@
 // How a collection lays out its items (Strategy): a table (columns) or cards. A view draws the items shown; the collection
 // gives it `c` - what may be shown and the handlers (tick, switch, edit, remove, actions).
 //   tableView([{ head, cell(item) -> node, cls }])      cardView({ head(item) -> node, body(item) -> node })
+//   sheetView(columns, { onSave, onAdd })             the items worked like Excel (../sheet/Sheet.jsx) - same columns everywhere
+import { Sheet } from "../sheet/Sheet.jsx";
 import { ItemActions, Switch, Tick } from "./parts.jsx";
 
 function Controls({ x, c }) {
@@ -46,5 +48,12 @@ export function cardView(card) {
         );
       })}</div>
     );
+  };
+}
+
+
+export function sheetView(columns, { onSave, onAdd, label } = {}) {
+  return function SheetView({ items, c }) {
+    return <Sheet columns={columns} rows={items} rowKey={c.key} onSave={onSave} onAdd={onAdd} readOnly={!c.manage || !onSave} label={label || "Sheet"} />;
   };
 }
