@@ -41,7 +41,7 @@ export function openBook(element, data, { lists = {}, first = 1, dark = false } 
   const { univer, univerAPI: api } = createUniver({
     locale: LocaleType.EN_US, darkMode: dark,
     locales: { [LocaleType.EN_US]: mergeLocales(core, filter, sort, validation, find, formats) },
-    presets: [UniverSheetsCorePreset({ container: element, header: true, toolbar: true, footer: false }), UniverSheetsFilterPreset(), UniverSheetsSortPreset(),
+    presets: [UniverSheetsCorePreset({ container: element, header: true, toolbar: true, footer: false, disableTextFormatMark: true, disableTextFormatAlert: true }), UniverSheetsFilterPreset(), UniverSheetsSortPreset(),
       UniverSheetsDataValidationPreset(), UniverSheetsFindReplacePreset(), UniverSheetsConditionalFormattingPreset()],
   });
   const book = api.createWorkbook(data), sheet = book.getActiveSheet(), unitId = book.getId(), subUnitId = sheet.getSheetId();
@@ -54,6 +54,7 @@ export function openBook(element, data, { lists = {}, first = 1, dark = false } 
   let quiet = 0;
   const port = {
     ownCols: OWN_COLS,
+    api,                                                                        // Univer's own API, for a page that needs more
     read: (r, c) => sheet.getRange(r, c).getValue(),
     formula: (r, c) => sheet.getRange(r, c).getFormula() || "",
     /** Set a cell without it counting as the user's edit or entering undo (the service's value, a mark). */

@@ -126,7 +126,11 @@ describe("the sheet and the app stay the same", () => {
   it("a formula's result is saved, and again when it recalculates", async () => {
     const { engine, sync, onSave } = make();
     engine.formulas.set("1:3", "=D3+10");
-    sync.changed(...engine.type(1, 3, 90));
+    sync.changed(...engine.type(1, 3, ""));                                     // still calculating: nothing saved yet
+    await settle();
+    expect(onSave).not.toHaveBeenCalled();
+    engine.cells.set("1:3", 90);
+    sync.calculated();
     await settle();
     expect(onSave).toHaveBeenLastCalledWith(ROWS[0], "amt", 90);
     engine.cells.set("1:3", 100);

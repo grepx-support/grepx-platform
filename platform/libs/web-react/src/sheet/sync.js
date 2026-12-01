@@ -81,7 +81,7 @@ export class SheetSync {
   edit(key, r, col, c) {
     const item = this.items.get(key);
     if (col.readOnly) { this.engine.write(r, c, { v: toCell(item?.[col.key], col), s: styleOf(col) }); return; }
-    if (this.engine.formula(r, c)) this.formulas.add(`${key}|${col.key}`);
+    if (this.engine.formula(r, c)) { this.formulas.add(`${key}|${col.key}`); return; }           // saved once it has calculated
     const got = fromCell(this.engine.read(r, c), col);
     if (got.error) this.mark(key, col, got.error, "bad");
     else if (item && same(item[col.key], got.value)) this.mark(key, col);
