@@ -79,3 +79,11 @@
 .sm-paper p { margin: 4px 0 0; }
 .sm-buy { background: #1a7f52; color: #fff; border-color: #1a7f52; } .sm-sell { background: #B42318; color: #fff; border-color: #B42318; }
 .sm-paper-err { color: #B42318; }
+
+/* Option chain (options/OptionChain.jsx). */
+.sm-opt-table { max-height: 520px; overflow: auto; font-size: 12.5px; }
+.sm-opt-table table { width: 100%; border-collapse: collapse; }
+.sm-opt-table th, .sm-opt-table td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+.sm-opt-table thead th { position: sticky; top: 0; background: var(--card, var(--bg)); }
+.sm-opt-table tbody th { text-align: center; background: color-mix(in srgb, var(--line) 40%, transparent); }
+.sm-opt-table tr.atm td, .sm-opt-table tr.atm th { background: color-mix(in srgb, var(--primary) 12%, transparent); }
