@@ -15,6 +15,7 @@
 @import url("kit/css/density.css");
 @import url("kit/css/assistant.css");
 @import url("kit/css/sheet.css");
+@import url("kit/css/chart.css");
 
 /* phone: the bottom tab bar (shell/tabbar.js) */
 .kit-tabbar { display: none; }

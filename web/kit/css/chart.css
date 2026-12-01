@@ -1,0 +1,24 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+
+/* PriceChart (web-react/src/chart): a bar of indicator chips over the chart, the picker opening under it. */
+.sm-chart { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.sm-chart-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sm-chart-chip { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-size: 12.5px; }
+.sm-chart-chip button { border: 0; background: transparent; padding: 3px 8px; cursor: pointer; font: inherit; color: inherit; }
+.sm-chart-chip button + button { padding-left: 2px; color: var(--muted); }
+.sm-chart-chip.bad { border-color: #E5484D; }
+.sm-chart-set { display: inline-flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.sm-chart-set label { display: inline-flex; gap: 4px; align-items: center; }
+.sm-chart-set input[type=number] { width: 64px; }
+.sm-chart-pick { position: absolute; top: 36px; left: 0; z-index: 20; width: min(560px, 100%); max-height: 60vh; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; background: var(--card, var(--bg)); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+.sm-chart-list { overflow: auto; }
+.sm-chart-list h4 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.sm-chart-list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 5px 6px; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
+.sm-chart-list button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.sm-chart-box { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+.sm-chart-msg { margin: 0; }

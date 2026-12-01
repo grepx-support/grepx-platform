@@ -18,5 +18,6 @@ export async function buildProduct({ esbuild, root, out }) {
     jsx: "automatic", minify: true, external: ["/assets/*"], legalComments: "none", charset: "utf8", logLevel: "warning",
     entryNames: "[name]", chunkNames: "chunks/[name]-[hash]", define: { "process.env.NODE_ENV": '"production"' }, absWorkingDir: root,
     nodePaths: [path.join(root, "node_modules")], preserveSymlinks: true,
+    loader: { ".css": "text" },             // engines (the Sheet's) bring their styles as text, put in the page when they open
   });
 }
