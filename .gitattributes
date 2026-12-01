@@ -1,0 +1,6 @@
+# Line endings: scripts and code are stored and checked out with LF, so they run in Git Bash on Windows too
+# (a CRLF shell script fails there with "\r: command not found").
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
