@@ -4,23 +4,12 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 
-/* Sheet (web-react/src/sheet): a list worked like Excel - grid lines, a row-number column, the cell cursor and
-   selection, cells saving / not saved; the header and row numbers stay put while it scrolls. */
-.sm-sheet { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 8px; outline: none; background: var(--card, var(--bg)); }
-.sm-sheet:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 40%, transparent); }
-.sm-sheet table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
-.sm-sheet th, .sm-sheet td { border: 1px solid var(--line); padding: 3px 6px; white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; height: 26px; }
-.sm-sheet thead th { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--line) 45%, var(--card, var(--bg))); font-weight: 600; text-align: left; }
-.sm-sheet .sm-sheet-n { position: sticky; left: 0; z-index: 1; width: 40px; text-align: right; color: var(--muted); background: color-mix(in srgb, var(--line) 30%, var(--card, var(--bg))); font-weight: 400; }
-.sm-sheet thead .sm-sheet-n { z-index: 3; }
-.sm-sheet td { cursor: cell; }
-.sm-sheet td.number, .sm-sheet td.money { text-align: right; font-variant-numeric: tabular-nums; }
-.sm-sheet td.long { white-space: pre-wrap; min-width: 260px; }
-.sm-sheet td.ro { color: var(--muted); }
-.sm-sheet td.sel { background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.sm-sheet td.on { outline: 2px solid var(--primary); outline-offset: -2px; }
-.sm-sheet td.saving { background: color-mix(in srgb, var(--warn, #ca8a04) 12%, transparent); }
-.sm-sheet td.bad { background: color-mix(in srgb, var(--danger, #dc2626) 14%, transparent); box-shadow: inset 3px 0 0 var(--danger, #dc2626); }
-.sm-sheet tr.sm-sheet-new td { background: color-mix(in srgb, var(--line) 15%, transparent); }
-.sm-sheet-in { width: 100%; border: 0; padding: 0; font: inherit; background: transparent; outline: none; }
-.sm-sheet-msg { color: var(--danger, #dc2626); margin: 6px; font-size: 12px; }
+/* Sheet (web-react/src/sheet): the spreadsheet fills the page's width and most of its height; under it a line saying
+   whether everything is saved and, for cells that are not, a button per cell that goes to it. */
+.sm-sheet { display: flex; flex-direction: column; gap: 6px; }
+.sm-sheet-book { height: 74vh; min-height: 420px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative; }
+.sm-sheet-msg { margin: 0; }
+.sm-sheet-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.sm-sheet-mark { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: transparent; cursor: pointer; font: inherit; }
+.sm-sheet-mark.bad { border-color: #E5484D; color: #B42318; background: #FDE2E1; }
+.sm-sheet-mark.needs { border-color: #F5A524; color: #8A5100; background: #FFF4DB; }
