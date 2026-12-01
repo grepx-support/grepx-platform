@@ -66,7 +66,7 @@ def known_services() -> dict[str, dict]:
 
 def python_for(path: Path) -> str:
     """The service's own .venv once its setup.sh finished (.venv/.ready); otherwise the tooling Python."""
-    candidate = path / ".venv" / "bin" / "python"
+    candidate = path / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")    # Windows venvs: Scripts\
     if candidate.exists() and (path / ".venv" / ".ready").exists():
         return str(candidate)
     return sys.executable

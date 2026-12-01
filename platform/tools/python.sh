@@ -15,7 +15,13 @@ find_python() {
   [ -n "$PY" ] || die "Python 3.10+ not found - run scripts/infra.sh, or set PYTHON=/path/to/python3"
 }
 
-venv_python() { echo "$1/bin/python"; }
+venv_python() {   # Linux / macOS: bin/python; Windows (Git Bash): Scripts/python.exe
+  if [ -x "$1/Scripts/python.exe" ] || { [ ! -e "$1/bin/python" ] && case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) true ;; *) false ;; esac; }; then
+    echo "$1/Scripts/python.exe"
+  else
+    echo "$1/bin/python"
+  fi
+}
 
 _venv_ok() { [ -d "$1" ] && "$(venv_python "$1")" -m pip --version >/dev/null 2>&1; }
 

@@ -20,8 +20,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-LOG_COMPONENT=run; . platform/tools/log.sh
-VPY=.venv/bin/python
+LOG_COMPONENT=run; . platform/tools/log.sh; . platform/tools/python.sh
+VPY="$(venv_python .venv)"
 [ -x "$VPY" ] || die "no tooling .venv - run scripts/setup.sh first"
 [ -f .venv/.ready ] || die "tooling .venv is incomplete (setup did not finish) - run scripts/setup.sh reset"
 exec "$VPY" platform/tools/grepx_tools/manage.py "${@:-status}"
