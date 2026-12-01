@@ -45,3 +45,12 @@
 .sm-strat-trades table { width: 100%; border-collapse: collapse; }
 .sm-strat-trades th, .sm-strat-trades td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: right; }
 .sm-strat-trades tr.up td:nth-child(7) { color: #1a7f52; } .sm-strat-trades tr.down td:nth-child(7) { color: #B42318; }
+
+/* Drawing tools bar (draw/DrawToolbar.jsx). */
+.sm-draw { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12.5px; }
+.sm-draw button { border: 1px solid var(--line); background: transparent; border-radius: 6px; padding: 3px 8px; cursor: pointer; font: inherit; color: inherit; }
+.sm-draw button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.sm-draw .sm-draw-color { width: 18px; height: 18px; padding: 0; border-radius: 50%; }
+.sm-draw-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.sm-layouts { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+.sm-layouts input { width: 170px; }

@@ -4,16 +4,22 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 // PriceChart: candles with zoom and pan; 100+ indicators and the user's own scripts on the price or in panels below; a
-// strategy script backtests and shows its trades on the candles and its report underneath - for every product and every
+// strategy script backtests and shows its trades on the candles and its report underneath; 18 drawing tools (kept per
+// instrument, drawKey) - for every product and every
 // asset class that has prices. Engine: lightweight-charts (own chunk). What a user adds stays with this chart in their
-// browser (storageKey); `library` ({list, save, remove}) is where the product keeps the team's saved scripts.
+// browser (storageKey); `library` and `layouts` ({list, save, remove}) are where the product keeps the team's saved
+// scripts and chart layouts.
 //   <PriceChart bars={[{time: "2026-12-01", open, high, low, close, volume}]} storageKey="crypto" library={scriptsOf(sea)} />
 import { useEffect, useMemo, useRef, useState } from "react";
 import { INDICATORS, indicatorLabel } from "../ta/indicators.js";
 import { runScript } from "../script/client.js";
 import { ScriptPanel } from "../script/ScriptPanel.jsx";
-import { draw } from "./draw.js";
+import { candleSeries, draw } from "./draw.js";
+import { DrawingLayer } from "../draw/drawings.js";
+import { bindDrawing } from "../draw/input.js";
+import { DrawToolbar } from "../draw/DrawToolbar.jsx";
 import { IndicatorPicker } from "./IndicatorPicker.jsx";
+import { LayoutMenu } from "./LayoutMenu.jsx";
 import { indicatorLayer, scriptLayer } from "./layers.js";
 import { ParamFields } from "./ParamFields.jsx";
 import { instance, loadPicked, savePicked, toBars } from "./plots.js";
@@ -26,19 +32,24 @@ const newId = () => `i${Date.now().toString(36)}${(seq++).toString(36)}`;
 const restore = (x) => (x.type === "script" ? x : instance(x));
 const labelOf = (inst, results) => (inst.type === "script" ? results[inst.id]?.result?.meta.short || inst.script.name : indicatorLabel(INDICATORS[inst.type], inst));
 
-function useEngine(box, load) {
+/** The chart, its candles and its drawing layer - made once per mount; \`changed\` is called when drawings change. */
+function useEngine(box, load, changed) {
   const engine = useRef(null);
   const [state, setState] = useState("loading");
   useEffect(() => {
-    let gone = false;
+    let gone = false, unbind = () => {};
     load().then((L) => {
       if (gone || !box.current) return;
       const chart = L.createChart(box.current, { autoSize: true, layout: { background: { color: "transparent" }, textColor: css("--muted", "#6b7280"), panes: { separatorColor: css("--line", "#e5e7eb") } },
         grid: { vertLines: { color: css("--line", "#eef1f5") }, horzLines: { color: css("--line", "#eef1f5") } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false } });
-      engine.current = { L, chart, made: [] };
+      const candles = candleSeries(L, chart);
+      const layer = new DrawingLayer({ formatPrice: (v) => v.toFixed(2), onToolChange: changed, onSelect: changed, onHistoryChange: changed, theme: { bg: "#ffffff", text: "#1f2937" } });
+      candles.attachPrimitive(layer);
+      unbind = bindDrawing(chart, box.current, layer);
+      engine.current = { L, chart, candles, layer, drawn: { made: [], markers: null } };
       setState("ready");
     }).catch((err) => { if (!gone) setState(err?.message || "The chart could not open"); });
-    return () => { gone = true; engine.current?.chart.remove(); engine.current = null; };
+    return () => { gone = true; unbind(); engine.current?.chart.remove(); engine.current = null; };
   }, []);                                                                          // eslint-disable-line react-hooks/exhaustive-deps -- one chart per mount
   return [engine, state];
 }
@@ -60,10 +71,11 @@ function useScriptResults(bars, picked, run) {
   return results;
 }
 
-export function PriceChart({ bars: rows, storageKey = "default", height = 520, library = null, load = openEngine, run = runScript, editorLoad }) {
+export function PriceChart({ bars: rows, storageKey = "default", drawKey = storageKey, height = 520, library = null, layouts = null, load = openEngine, run = runScript, editorLoad }) {
   const box = useRef(null);
   const bars = useMemo(() => toBars(rows), [rows]);
-  const [engine, state] = useEngine(box, load);
+  const [, setDrawTick] = useState(0);
+  const [engine, state] = useEngine(box, load, () => setDrawTick((n) => n + 1));
   const [picked, setPicked] = useState(() => loadPicked(storageKey).map(restore).filter(Boolean));
   const [panel, setPanel] = useState(null), [editing, setEditing] = useState(null);
   const results = useScriptResults(bars, picked, run);
@@ -73,9 +85,14 @@ export function PriceChart({ bars: rows, storageKey = "default", height = 520, l
   useEffect(() => {
     if (state !== "ready" || !engine.current) return;
     const e = engine.current;
-    e.made = draw(e.L, e.chart, bars, layers, e.made);
-    e.chart.timeScale().fitContent();
+    e.drawn = draw(e.L, e.chart, e.candles, bars, layers, e.drawn);
   }, [state, bars, layers, engine]);
+  useEffect(() => {                                                                // drawings belong to this chart's instrument
+    if (state !== "ready" || !engine.current) return;
+    engine.current.layer.setContext(drawKey, 86400);
+    engine.current.layer.setBars(bars);
+    engine.current.chart.timeScale().fitContent();
+  }, [state, drawKey, bars, engine]);
   const change = (list) => { setPicked(list); savePicked(storageKey, list.map(({ id, type, params, script, inputs }) => ({ id, type, params, script, inputs }))); };
   const runOnChart = (script) => {
     const at = picked.findIndex((x) => x.type === "script" && x.script.name === script.name);
@@ -92,20 +109,24 @@ export function PriceChart({ bars: rows, storageKey = "default", height = 520, l
       <div className="sm-chart-bar">
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "pick" ? null : { kind: "pick" })} aria-expanded={panel?.kind === "pick"}>+ Indicator</button>
         <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "script" ? null : { kind: "script" })} aria-expanded={panel?.kind === "script"}>{"</>"} Scripts</button>
+        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "draw" ? null : { kind: "draw" })} aria-expanded={panel?.kind === "draw"}>✎ Draw</button>
         {picked.map((inst) => (
           <span key={inst.id} className={`sm-chart-chip ${errorOf(inst.id) ? "bad" : ""}`} title={errorOf(inst.id)?.message || (INDICATORS[inst.type]?.description ?? "Your script")}>
             <button type="button" onClick={() => setEditing(editing === inst.id ? null : inst.id)}>{labelOf(inst, results)}</button>
             <button type="button" aria-label={`Remove ${labelOf(inst, results)}`} onClick={() => change(picked.filter((x) => x.id !== inst.id))}>×</button>
           </span>))}
+        {layouts ? <LayoutMenu layouts={layouts} items={picked.map(({ id, type, params, script, inputs }) => ({ id, type, params, script, inputs }))}
+          onApply={(items) => change(items.map(restore).filter(Boolean))} /> : null}
         {edited ? <ParamFields specs={edited.type === "script" ? results[edited.id]?.result?.inputs : INDICATORS[edited.type].params}
           values={edited.type === "script" ? edited.inputs : edited.params}
           onChange={(v) => change(picked.map((x) => (x.id === editing ? (x.type === "script" ? { ...x, inputs: v } : { ...x, params: v }) : x)))} /> : null}
       </div>
       {panel?.kind === "pick" ? <IndicatorPicker onClose={() => setPanel(null)} onPick={(type) => { change([...picked, instance({ id: newId(), type })]); setPanel(null); }} /> : null}
+      {panel?.kind === "draw" ? <DrawToolbar layer={engine.current?.layer} /> : null}
       {panel?.kind === "script" ? <ScriptPanel library={library} error={panel.for ? errorOf(panel.for) : null} onRun={runOnChart} onClose={() => setPanel(null)} editorLoad={editorLoad} /> : null}
       {state !== "ready" && state !== "loading" ? <p className="sm-chart-msg">{state}</p> : null}
       {bars.length ? null : <p className="sm-chart-msg muted">No prices for this one yet.</p>}
-      <div ref={box} className="sm-chart-box" style={{ height }} role="img" aria-label="Price chart" />
+      <div ref={box} className="sm-chart-box" style={{ height }} tabIndex={0} role="application" aria-label="Price chart" />
       {strategy ? <StrategyReport name={strategy.r.meta.name} report={strategy.r.strategy} dateOf={dateOf} /> : null}
     </div>
   );

@@ -45,9 +45,9 @@ describe("chart rules", () => {
 
 function fakeEngine() {
   const added = [];
-  const series = (kind, pane) => ({ kind, pane, setData: vi.fn(), createPriceLine: vi.fn(), getPane: () => ({ setStretchFactor: vi.fn() }) });
+  const series = (kind, pane) => ({ kind, pane, setData: vi.fn(), createPriceLine: vi.fn(), removePriceLine: vi.fn(), attachPrimitive: vi.fn(), getPane: () => ({ setStretchFactor: vi.fn() }) });
   const chart = { panes: () => [...new Set(added.map((s) => s.pane))], addSeries: (kind, _o, pane) => { const s = series(kind, pane); added.push(s); return s; },
-    removeSeries: (s) => added.splice(added.indexOf(s), 1), priceScale: () => ({ applyOptions: vi.fn() }), timeScale: () => ({ fitContent: vi.fn() }), remove: vi.fn() };
+    removeSeries: (s) => added.splice(added.indexOf(s), 1), priceScale: () => ({ applyOptions: vi.fn() }), timeScale: () => ({ fitContent: vi.fn(), width: () => 800 }), remove: vi.fn(), subscribeCrosshairMove: vi.fn(), unsubscribeCrosshairMove: vi.fn(), applyOptions: vi.fn() };
   return { added, L: { createChart: () => chart, CandlestickSeries: "candles", LineSeries: "line", HistogramSeries: "hist", LineType: {}, LineStyle: {} } };
 }
 
@@ -64,5 +64,24 @@ describe("PriceChart", () => {
     await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /MACD/ })[0]); });
     expect(added.filter((s) => s.pane === 2).length).toBeGreaterThan(0);
     expect(JSON.parse(localStorage.getItem("grepx.chart.indicators.t")).map((x) => x.type)).toEqual(["volume", "sma", "rsi", "macd"]);
+  });
+});
+
+describe("PriceChart layouts and drawing tools", () => {
+  it("saves the chart's indicators as a team layout and puts a saved one on; shows the drawing tools", async () => {
+    localStorage.clear();
+    const { L } = fakeEngine();
+    const saved = [{ id: "swing", name: "Swing", items: [{ id: "x", type: "ema", params: { length: 9 } }] }];
+    const layouts = { list: vi.fn(async () => saved), save: vi.fn(async (l) => l), remove: vi.fn() };
+    render(<PriceChart bars={ROWS} storageKey="l" layouts={layouts} load={async () => L} />);
+    await act(async () => {});
+    fireEvent.change(screen.getByLabelText("Layout name"), { target: { value: "Mine" } });
+    await act(async () => { fireEvent.click(screen.getByText("Save layout")); });
+    expect(layouts.save.mock.calls[0][0]).toMatchObject({ name: "Mine", items: [{ type: "volume" }, { type: "sma" }, { type: "rsi" }] });
+    await act(async () => { fireEvent.change(screen.getByLabelText("Put a saved layout on this chart"), { target: { value: "swing" } }); });
+    expect(screen.getByText("EMA 9 close")).toBeTruthy();
+    fireEvent.click(screen.getByText("✎ Draw"));
+    expect(screen.getByRole("toolbar", { name: "Drawing tools" })).toBeTruthy();
+    expect(screen.getByTitle("Fib retracement")).toBeTruthy();
   });
 });

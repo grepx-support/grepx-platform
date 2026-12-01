@@ -4,8 +4,9 @@ Code taken into GrepX from open-source projects, with their licences. Libraries 
 licence files in the package; this file lists code copied into our source tree and engines we ship in our bundles.
 
 ## Wickline - MIT License
-Copied: `platform/libs/web-react/src/ta/indicators.js` (technical indicators) and `ta/text.js` (their English
-names). Source: https://github.com/grepx-support/wickline
+Copied (each file says so at its top: "From Wickline"): `platform/libs/web-react/src/ta/` (indicators, backtest),
+`src/script/` (runner, worker, checks, ready-made scripts), `src/draw/` (drawing tools), `src/i18n/en.js` (their English
+text), parts of `src/draw/util.js`. Source: https://github.com/grepx-support/wickline
 
     MIT License
 

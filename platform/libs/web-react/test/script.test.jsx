@@ -65,8 +65,8 @@ describe("script runner", () => {
 function fakeEngine() {
   const added = [], marks = [];
   const chart = { panes: () => [...new Set(added.map((s) => s.pane))], removeSeries: (s) => added.splice(added.indexOf(s), 1),
-    addSeries: (kind, _o, pane) => { const s = { kind, pane, setData: vi.fn(), createPriceLine: vi.fn(), getPane: () => ({ setStretchFactor: vi.fn() }) }; added.push(s); return s; },
-    priceScale: () => ({ applyOptions: vi.fn() }), timeScale: () => ({ fitContent: vi.fn() }), remove: vi.fn() };
+    addSeries: (kind, _o, pane) => { const s = { kind, pane, setData: vi.fn(), createPriceLine: vi.fn(), removePriceLine: vi.fn(), attachPrimitive: vi.fn(), getPane: () => ({ setStretchFactor: vi.fn() }) }; added.push(s); return s; },
+    priceScale: () => ({ applyOptions: vi.fn() }), timeScale: () => ({ fitContent: vi.fn(), width: () => 800 }), remove: vi.fn(), subscribeCrosshairMove: vi.fn(), unsubscribeCrosshairMove: vi.fn(), applyOptions: vi.fn() };
   return { added, marks, L: { createChart: () => chart, createSeriesMarkers: (_s, m) => marks.push(...m), CandlestickSeries: "candles", LineSeries: "line", HistogramSeries: "hist", LineType: {}, LineStyle: {} } };
 }
 

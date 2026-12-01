@@ -4,8 +4,8 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 // Draws candles and layers (layers.js) with the chart engine (lightweight-charts): overlays on the price, the rest each in
-// a panel below; levels as dashed lines; markers (script signals, strategy trades) on the candles. Returns the series
-// made so the next draw removes them first.
+// a panel below; levels as dashed lines; markers (script signals, strategy trades) on the candles. The candle series
+// lives as long as the chart (drawings hang on it); what a draw adds is returned so the next draw removes it first.
 import { points } from "./plots.js";
 
 const UP = "#2EBD85", DOWN = "#F6465D";
@@ -17,12 +17,17 @@ function addPlot(L, chart, plot, layer, pane) {
     ...(plot.type === "dots" ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2 } : {}) }, pane);
 }
 
-export function draw(L, chart, bars, layers, old = []) {
-  for (const s of old) { try { chart.removeSeries(s); } catch { /* gone */ } }
-  const made = [];
-  const candles = chart.addSeries(L.CandlestickSeries, { upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN }, 0);
+/** The candle series, made once per chart (drawings attach to it, so it must outlive redraws). */
+export function candleSeries(L, chart) {
+  return chart.addSeries(L.CandlestickSeries, { upColor: UP, downColor: DOWN, borderVisible: false, wickUpColor: UP, wickDownColor: DOWN }, 0);
+}
+
+/** Puts the bars in the candles and the layers around them; removes what the last draw made. -> {made, markers}. */
+export function draw(L, chart, candles, bars, layers, old = { made: [], markers: null }) {
+  for (const s of old.made) { try { chart.removeSeries(s); } catch { /* gone */ } }
+  for (const line of old.lines || []) { try { candles.removePriceLine(line); } catch { /* gone */ } }
+  const made = [], lines = [];
   candles.setData(bars.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
-  made.push(candles);
   const marks = [];
   for (const layer of layers) {
     if (layer.error) continue;
@@ -35,10 +40,16 @@ export function draw(L, chart, bars, layers, old = []) {
       first ||= s;
     }
     if (layer.scale === "volume") chart.priceScale("volume", 0).applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-    for (const level of layer.levels) (first || candles).createPriceLine({ price: level, color: "#9AA4B2", lineWidth: 1, lineStyle: L.LineStyle.Dashed, axisLabelVisible: false });
+    for (const level of layer.levels) {
+      const line = (first || candles).createPriceLine({ price: level, color: "#9AA4B2", lineWidth: 1, lineStyle: L.LineStyle.Dashed, axisLabelVisible: false });
+      if (!first) lines.push(line);
+    }
     if (!layer.overlay && first) first.getPane?.().setStretchFactor?.(0.35);
     marks.push(...layer.markers);
   }
-  if (marks.length && L.createSeriesMarkers) L.createSeriesMarkers(candles, marks.sort((a, b) => a.time - b.time));
-  return made;
+  const sorted = marks.sort((a, b) => a.time - b.time);
+  let markers = old.markers;
+  if (markers) markers.setMarkers(sorted);
+  else if (sorted.length && L.createSeriesMarkers) markers = L.createSeriesMarkers(candles, sorted);
+  return { made, lines, markers };
 }
