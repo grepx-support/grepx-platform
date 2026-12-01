@@ -58,3 +58,15 @@
 .sm-alerts .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sm-alerts input[type=number] { width: 110px; } .sm-alerts input[aria-label^=Webhook] { width: 260px; }
 .sm-alerts ul { margin: 0; padding-left: 18px; } .sm-alerts li { display: flex; gap: 8px; align-items: center; }
+
+/* Market map (heatmap/Heatmap.jsx). */
+.sm-heat { position: relative; width: 100%; overflow: hidden; border-radius: 8px; background: #1f2128; }
+.sm-heat-tile { position: absolute; box-sizing: border-box; border: 1px solid rgba(0,0,0,.35); color: #fff; text-decoration: none; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; overflow: hidden; font-size: 12px; line-height: 1.15; text-align: center; }
+.sm-heat-tile:hover { outline: 2px solid #fff; z-index: 2; }
+.sm-heat-tile small { opacity: .9; }
+.sm-heat-group { position: absolute; height: 18px; padding: 1px 6px; font-size: 11px; font-weight: 600; color: #e5e7eb; text-transform: uppercase; overflow: hidden; white-space: nowrap; }
+.sm-charts { display: grid; gap: 10px; }
+.sm-charts.n2 { grid-template-columns: 1fr 1fr; } .sm-charts.n4 { grid-template-columns: 1fr 1fr; }
+.sm-charts.n6, .sm-charts.n8 { grid-template-columns: 1fr 1fr 1fr; }
+.sm-charts > section h3 { margin: 0 0 4px; font-size: 14px; }
