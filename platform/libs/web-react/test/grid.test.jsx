@@ -97,6 +97,20 @@ const grid = {};
 const engine = async () => ({ FormulaParser: class {}, cellOf: (col, value, o = {}) => ({ key: col.key, value, ...o }),
   GridView: (p) => { grid.p = p; return createElement("div"); } });
 
+describe("read-only rows", () => {
+  it("an information row is shown greyed and takes no typing", async () => {
+    const grid = {};
+    const onSave = vi.fn(async (row, key, value) => ({ ...row, [key]: value }));
+    render(createElement(DataGrid, { columns: COLS, rows: [...ROWS, { id: "lv", name: "Tiger is on leave (1 - 3 Dec)", readOnly: true }], onSave, label: "Info rows",
+      load: async () => ({ cellOf: (col, value, o = {}) => ({ value, ...o }), GridView: (p) => { grid.p = p; return null; }, FormulaParser: class {} }) }));
+    await act(async () => {});
+    expect(grid.p.cellAt(0, 3)).toMatchObject({ value: "Tiger is on leave (1 - 3 Dec)", readOnly: true });
+    expect(grid.p.cellAt(0, 0).readOnly).toBe(false);
+    await act(async () => { grid.p.onEdits([{ col: 0, row: 3, raw: "typed" }]); });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});
+
 describe("DataGrid", () => {
   it("shows rows, types into a cell, pastes a block that adds rows, and totals", async () => {
     const onSave = vi.fn(async (row, key, value) => ({ ...row, [key]: value }));

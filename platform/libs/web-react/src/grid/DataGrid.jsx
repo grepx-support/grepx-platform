@@ -11,6 +11,7 @@
 // Cells not saved turn red with the reason under the grid. Same props as the older Sheet:
 //   <DataGrid columns={[{ key, head, type: text|long|number|money|date|time|select, options, readOnly, width }]}
 //     rows={list} rowKey={(r) => r.id} onSave={(row, key, value) => item?} onAdd={(values) => item} label="Jobs" noun="jobs" />
+// A row with readOnly: true is shown (greyed) but takes no edits - an information line among the items.
 // It opens once with its rows: a different set (another month) is a new DataGrid - give it a key.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseEdit } from "./cells.js";
@@ -61,7 +62,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const cellAt = useCallback((c, r) => {
     const col = shown[c], row = store.rows[view[r]];
     if (!col || !row) return engine.cellOf({ type: "text" }, "", { readOnly: true });
-    const lock = readOnly || col.readOnly || (row.draft ? !canAdd || (col.own && !col.formula) : !editable && !(col.own && !col.formula));
+    const lock = readOnly || col.readOnly || row.readOnly || (row.draft ? !canAdd || (col.own && !col.formula) : !editable && !(col.own && !col.formula));
     return engine.cellOf(col, valueOf(row, col), { readOnly: lock, mark: queue.markOf(keyOf(row), col.key)?.kind });
   }, [shown, view, store, engine, queue, keyOf, readOnly, editable, canAdd, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -71,7 +72,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
     setPrefs({ notes: { ...prefs.notes, [k]: line } });
   };
   const put = (row, col, raw) => {
-    if (!col || !row || col.readOnly || col.formula) return;
+    if (!col || !row || col.readOnly || row.readOnly || col.formula) return;          // a read-only row (e.g. a leave line) takes no typing / paste / fill
     if (col.own) { if (!row.draft) setNote(row, col, String(raw ?? "")); return; }
     const p = parseEdit(col, raw);
     if (!p.ok) return queue.mark(keyOf(row), col.key, { kind: "bad", text: p.why });
