@@ -23,6 +23,7 @@ FAILED = (400, 401, 403, 409, 422)
 PERMISSIONS = "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
 REPORTS, REPORT_WINDOW, REPORT_BYTES = 30, 60, 8192
 PUBLIC, PUBLIC_BYTES = "/api/v1/public/", 16 * 1024      # no sign-in: a demo form or a screen formula is small (SEC-09)
+PUBLIC_WINDOW = 60                                     # Phase Z: calls to public routes per address a minute (PUBLIC_RATE_PER_MIN)
 log = logging.getLogger("grepx.edge")
 
 
@@ -64,6 +65,7 @@ def harden(app, gw=None, options: EdgeOptions | None = None) -> None:
     if o.public and not __import__("os").environ.get("FORWARDED_ALLOW_IPS", "").strip("* "):
         log.warning("public SITE_URL without FORWARDED_ALLOW_IPS (the proxy's address, never '*'): per-address limits may be shared or spoofed")
     _mount_reports(app, RateWindow(REPORTS, REPORT_WINDOW))
+    public_hits = RateWindow(int(__import__("os").environ.get("PUBLIC_RATE_PER_MIN") or 120), PUBLIC_WINDOW)
 
     @app.middleware("http")
     async def edge(request, call_next):
@@ -71,6 +73,10 @@ def harden(app, gw=None, options: EdgeOptions | None = None) -> None:
         counted = request.method == "POST" and request.url.path in AUTH_PATHS
         if counted and failures.blocked(who):
             return _refuse(429, "RATE_LIMITED", AUTH_WINDOW)
+        if request.url.path.startswith(PUBLIC) and request.url.path != REPORT_PATH:      # no sign-in: one address cannot flood a sea through it
+            if public_hits.full(who):
+                return _refuse(429, "RATE_LIMITED", PUBLIC_WINDOW)
+            public_hits.add(who)
         if request.method in ("POST", "PUT", "PATCH") and request.url.path.startswith(PUBLIC) and request.url.path != REPORT_PATH \
            and not _small(request, PUBLIC_BYTES):
             return _refuse(413, "TOO_LARGE")

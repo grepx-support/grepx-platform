@@ -103,3 +103,25 @@ def test_options_read_config_and_env():
     o = EdgeOptions.read(Cfg(edge={"connect": ["https://t"], "csp_mode": "enforce"}), env={"SITE_URL": "https://studio.grepx.sg"})
     assert o.connect == ("https://t",) and o.header == "Content-Security-Policy" and o.public
     assert not EdgeOptions.read(None, env={"SITE_URL": "http://localhost:8890"}).public
+
+
+
+def test_public_routes_are_limited_per_address(monkeypatch):
+    monkeypatch.setenv("PUBLIC_RATE_PER_MIN", "5")
+    app = FastAPI()
+
+    @app.get("/api/v1/public/markets")
+    def markets():
+        return {"ok": True}
+
+    @app.get("/api/v1/thing")
+    def thing():
+        return {"ok": True}
+
+    harden(app, options=EdgeOptions())
+    c = TestClient(app)
+    got = [c.get("/api/v1/public/markets").status_code for _ in range(7)]
+    assert got == [200] * 5 + [429, 429]
+    r = c.get("/api/v1/public/markets")
+    assert r.json()["detail"]["reason"] == "RATE_LIMITED" and r.headers.get("retry-after") == "60"
+    assert all(c.get("/api/v1/thing").status_code == 200 for _ in range(10))          # signed-in routes are not counted here
