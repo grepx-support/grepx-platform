@@ -9,6 +9,7 @@
 # CHECK_EVERY_MIN to also check chart alerts. Scripts run in locked-down workers (node --permission).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
+ROOT_LIBS="$(cd "$HERE/../../libs/web-react/src" && pwd)"          # the only other code it reads (Phase Z: no --allow-fs-read=*)
 say() { printf '%s %-5s [analytics] %s\n' "$(date '+%F %T')" "$1" "$2"; }
 mkdir -p run logs
 touch .env
@@ -24,7 +25,7 @@ case "${1:-status}" in
     say OK "set up" ;;
   start)
     alive && { say OK "already running (pid $(cat run/api.pid))"; exit 0; }
-    nohup node --permission --allow-fs-read='*' --allow-worker src/main.js >> logs/api.log 2>&1 &
+    nohup node --permission --allow-fs-read="$HERE/src/*" --allow-fs-read="$ROOT_LIBS/*" --allow-worker src/main.js >> logs/api.log 2>&1 &
     echo $! > run/api.pid; sleep 2
     curl -fsS -m 3 "http://$ANALYTICS_HOST:$ANALYTICS_PORT/health" >/dev/null && say OK "answers on $ANALYTICS_HOST:$ANALYTICS_PORT" || { say WARN "not answering - logs/api.log:"; tail -n 20 logs/api.log; } ;;
   stop) alive && kill "$(cat run/api.pid)" 2>/dev/null || true; rm -f run/api.pid; say OK "stopped" ;;
