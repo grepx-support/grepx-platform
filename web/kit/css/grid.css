@@ -1,0 +1,45 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+
+/* DataGrid (web-react/src/grid): a toolbar (search, filter chips, undo, columns), the grid filling most of the page's
+   height, and a foot line (rows shown, totals, selection figures, saved state, cells not saved). Popovers for a
+   column's menu, columns and own columns; the list cell's search-as-you-type picker. */
+.gx-grid { display: flex; flex-direction: column; gap: 8px; }
+.gx-grid-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gx-grid-bar .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; background: var(--card); }
+.gx-grid-bar .chip.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+.gx-grid-bar .chip button { border: 0; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; color: var(--muted); }
+.gx-search { min-width: 240px; flex: 0 1 320px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+.gx-grow { flex: 1; }
+.gx-grid-box { height: calc(100vh - 280px); min-height: 440px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; position: relative; background: var(--card); }
+.gx-grid-engine { width: 100%; height: 100%; }
+.gx-grid-msg { margin: 0; padding: 16px; }
+.gx-grid-foot { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; }
+.gx-grid-foot .gx-sel { padding: 2px 8px; border-radius: 6px; background: var(--bg-2); }
+.gx-grid-foot .gx-state { margin-left: auto; color: var(--good, #047857); }
+.gx-grid-foot .gx-state.bad { color: var(--bad, #be123c); }
+.gx-marks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.gx-mark { border: 1px solid color-mix(in srgb, var(--bad, #be123c) 40%, transparent); background: color-mix(in srgb, var(--bad, #be123c) 7%, var(--card)); color: var(--ink); border-radius: 8px; padding: 3px 8px; font-size: 12.5px; cursor: pointer; text-align: left; }
+.gx-mark.needs { border-color: color-mix(in srgb, var(--warn, #b45309) 40%, transparent); background: color-mix(in srgb, var(--warn, #b45309) 8%, var(--card)); }
+.gx-pop { position: fixed; z-index: 10000; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18); max-height: 70vh; overflow: auto; font-size: 13px; }
+.gx-pop label { display: flex; flex-direction: column; gap: 3px; }
+.gx-pop-row label, .gx-values label { flex-direction: row; align-items: center; gap: 6px; }
+.gx-pop-title { font-size: 14px; }
+.gx-pop-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gx-pop-sec { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.gx-pop .btn.on { border-color: var(--primary); color: var(--primary); }
+.gx-pop .btn.danger { color: var(--bad, #be123c); }
+.gx-pop textarea { font-family: ui-monospace, monospace; font-size: 12.5px; }
+.gx-values { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; }
+.gx-values li { padding: 2px 0; }
+.gx-heads { display: flex; flex-wrap: wrap; gap: 4px; }
+.gx-heads .chip { border: 1px solid var(--line); background: var(--bg-2); border-radius: 999px; padding: 2px 8px; font-size: 12px; cursor: pointer; color: var(--ink); }
+.gx-pick { display: flex; flex-direction: column; min-width: 220px; max-width: 340px; background: var(--card, #fff); color: var(--ink, #111); border: 1px solid var(--line, #ddd); border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18); overflow: hidden; }
+.gx-pick input { border: 0; border-bottom: 1px solid var(--line, #ddd); padding: 8px 10px; font: inherit; outline: none; background: transparent; color: inherit; }
+.gx-pick ul { list-style: none; margin: 0; padding: 4px 0; max-height: 260px; overflow: auto; }
+.gx-pick li { padding: 6px 10px; cursor: pointer; font-size: 13px; }
+.gx-pick li.on { background: color-mix(in srgb, var(--primary, #2563eb) 12%, transparent); }
+.gx-pick li.muted { color: var(--muted, #6b7280); }

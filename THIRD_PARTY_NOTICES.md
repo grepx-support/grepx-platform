@@ -34,3 +34,11 @@ text), parts of `src/draw/util.js`. Source: https://github.com/grepx-support/wic
 - **lightweight-charts** (TradingView) - Apache-2.0 - the PriceChart's chart engine. The chart shows TradingView's
   attribution logo as the library asks.
 - **Univer** (`@univerjs/*`, DreamNum) - Apache-2.0 - the Sheet's spreadsheet engine.
+
+## DataGrid engine (platform/libs/web-react/src/grid/engine.jsx) - MIT License
+Shipped in the products' bundles (installed from npm, loaded when a grid opens): **Glide Data Grid** 6.0.3
+(`@glideapps/glide-data-grid`, (c) Glide), **fast-formula-parser** 1.0.19 ((c) LesterLyu), **@formulajs/formulajs** 4.6.1
+((c) Formula.js contributors), and Glide's peers **lodash** 4.18 ((c) OpenJS Foundation), **marked** 4.3 ((c) MarkedJS),
+**react-responsive-carousel** 3.2 ((c) Leandro Augusto Lemes). All MIT (text as above, with each project's copyright).
+Checked 2026-12-02. Glide 6.0.3 declares React up to 18; it is used with React 19 (rendered, edited and saved in a real
+browser 2026-12-02) - products install it with legacy-peer-deps (.npmrc).
