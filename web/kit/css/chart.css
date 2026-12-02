@@ -87,3 +87,4 @@
 .sm-opt-table thead th { position: sticky; top: 0; background: var(--card, var(--bg)); }
 .sm-opt-table tbody th { text-align: center; background: color-mix(in srgb, var(--line) 40%, transparent); }
 .sm-opt-table tr.atm td, .sm-opt-table tr.atm th { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.sm-community { display: flex; gap: 4px; align-items: center; } .sm-community button:first-child { flex: 1; }

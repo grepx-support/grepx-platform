@@ -89,3 +89,19 @@ describe("PriceChart with scripts", () => {
     expect(JSON.parse(localStorage.getItem("grepx.chart.indicators.s")).at(-1).type).toBe("script");
   });
 });
+
+describe("community scripts", () => {
+  it("opens a published script into the editor, likes it, publishes the one being edited", async () => {
+    const { ScriptPanel } = await import("../src/script/ScriptPanel.jsx");
+    const community = { list: vi.fn(async () => [{ script_id: "mid", name: "Mid line", by: "Ana", likes: 2, kind: "indicator" }]),
+      get: vi.fn(async () => ({ name: "Mid line", code: "indicator('Mid');" })), like: vi.fn(async () => ({ likes: 3 })), publish: vi.fn(async (s) => s) };
+    render(<ScriptPanel community={community} onRun={vi.fn()} onClose={vi.fn()} editorLoad={() => new Promise(() => {})} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    await act(async () => { fireEvent.click(screen.getByText("Mid line")); });
+    expect(screen.getByLabelText("Script code").value).toBe("indicator('Mid');");
+    await act(async () => { fireEvent.click(screen.getByLabelText("Like Mid line")); });
+    expect(screen.getByText("♥ 3")).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByText("Publish to community")); });
+    expect(community.publish).toHaveBeenCalledWith({ name: "Mid line", code: "indicator('Mid');", description: "" });
+  });
+});

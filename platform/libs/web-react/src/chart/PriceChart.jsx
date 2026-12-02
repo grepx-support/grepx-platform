@@ -76,7 +76,7 @@ function useScriptResults(bars, picked, run) {
   return results;
 }
 
-export function PriceChart({ bars: rows, storageKey = "default", drawKey = storageKey, height = 520, library = null, layouts = null, alerts = null, where = null, load = openEngine, run = runScript, editorLoad }) {
+export function PriceChart({ bars: rows, storageKey = "default", drawKey = storageKey, height = 520, library = null, community = null, layouts = null, alerts = null, where = null, load = openEngine, run = runScript, editorLoad }) {
   const box = useRef(null);
   const all = useMemo(() => toBars(rows), [rows]);
   const [account] = useState(loadAccount);
@@ -141,7 +141,7 @@ export function PriceChart({ bars: rows, storageKey = "default", drawKey = stora
         <PaperPanel account={account} symbol={drawKey} price={bars.at(-1)?.close} time={bars.at(-1)?.time} onChange={paperChanged} /></div> : null}
       {panel?.kind === "alert" ? <AlertPanel alerts={alerts} where={where} picked={picked} last={bars.at(-1)?.close} onClose={() => setPanel(null)} /> : null}
       {panel?.kind === "draw" ? <DrawToolbar layer={engine.current?.layer} /> : null}
-      {panel?.kind === "script" ? <ScriptPanel library={library} error={panel.for ? errorOf(panel.for) : null} onRun={runOnChart} onClose={() => setPanel(null)} editorLoad={editorLoad} /> : null}
+      {panel?.kind === "script" ? <ScriptPanel library={library} community={community} error={panel.for ? errorOf(panel.for) : null} onRun={runOnChart} onClose={() => setPanel(null)} editorLoad={editorLoad} /> : null}
       {state !== "ready" && state !== "loading" ? <p className="sm-chart-msg">{state}</p> : null}
       {bars.length ? null : <p className="sm-chart-msg muted">No prices for this one yet.</p>}
       <div ref={box} className="sm-chart-box" style={{ height }} tabIndex={0} role="application" aria-label="Price chart" />
