@@ -31,6 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tini curl ca-ce
 ARG PRODUCT
 ARG VERSION=dev
 COPY --from=build --chown=grepx:grepx /opt/grepx /opt/grepx
+RUN chmod +x /opt/grepx/grepx-platform/deploy/image/entrypoint.sh
 ENV GREPX_WS=/opt/grepx/${PRODUCT} GREPX_VERSION=${VERSION} DATA_DIR=/data PYTHONUNBUFFERED=1
 LABEL org.opencontainers.image.vendor="GrepX" org.opencontainers.image.version="${VERSION}" sg.grepx.product="${PRODUCT}"
 USER grepx
