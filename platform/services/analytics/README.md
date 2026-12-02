@@ -16,3 +16,16 @@ the seas (egress firewall). No npm dependencies.
 
 systemd: `ExecStart=/usr/bin/npm start` in this folder, `Environment=SEAS=... SEA_TOKENS=...` from an EnvironmentFile
 readable only by the service's user.
+
+## Strategy scans (P7) and running it on a server
+
+With `ANALYTICS_PORT` set the service also answers `POST /scan` (`Authorization: Bearer $ANALYTICS_TOKEN`):
+`{code, inputs, bars: {instrument: [ohlcv…]}}` → `{rows, failed}` - one chart strategy over many instruments, each in
+its own locked-down worker, ranked by net profit. Studio's BFF sends the bars (it holds the tenants' sea keys; this
+service holds none) - `/quant/scan`, the Portfolios → Strategies tab.
+
+    platform/services/analytics/run.sh deploy     # Node 22+; makes ANALYTICS_TOKEN, tests, (re)starts on 127.0.0.1:3073
+    platform/services/analytics/run.sh token      # ANALYTICS_URL / ANALYTICS_TOKEN for Studio's .env
+
+Ocean Studio's `deploy.sh` runs this and fills its `.env` (skip with `ANALYTICS=0`; a URL already set is kept, so a
+service on another server can be used instead).
