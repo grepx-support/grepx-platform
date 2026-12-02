@@ -17,6 +17,7 @@
 @import url("kit/css/sheet.css");
 @import url("kit/css/grid.css");
 @import url("kit/css/chart.css");
+@import url("kit/css/board.css");
 
 /* phone: the bottom tab bar (shell/tabbar.js) */
 .kit-tabbar { display: none; }
