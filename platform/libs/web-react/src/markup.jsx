@@ -26,10 +26,17 @@ function style(text) {
   return out;
 }
 
+// Phase Z (defence in depth): links and sources that run code, and tags that load or re-point pages, are never copied -
+// even if a name someone typed ever reached kit markup unescaped.
+const URL_ATTRS = new Set(["href", "src", "action", "formaction", "xlink:href", "srcdoc", "data", "poster", "background"]);
+const DROP_TAGS = new Set(["script", "iframe", "frame", "object", "embed", "base", "meta", "link"]);     // forms stay (kit markup has them); their action is checked
+export const unsafeUrl = (v) => /^\s*(javascript|vbscript|data:(?!image\/(png|gif|jpe?g|webp);))/i.test(String(v).replace(/[\u0000-\u001f]/g, ""));
+
 function propsOf(el, key) {
   const props = { key };
   for (const { name, value } of el.attributes) {
     if (/^on/i.test(name)) continue;
+    if (name === "srcdoc" || (URL_ATTRS.has(name.toLowerCase()) && unsafeUrl(value))) continue;
     if (name === "style") props.style = style(value);
     else if (name.startsWith("data-") || name.startsWith("aria-")) props[name] = value;
     else if (name === "viewBox" || name === "preserveAspectRatio") props[name] = value;
@@ -43,7 +50,7 @@ function convert(node, key) {
   if (node.nodeType === 3) return node.nodeValue;
   if (node.nodeType !== 1) return null;
   const tag = node.localName;
-  if (tag === "script") return null;
+  if (DROP_TAGS.has(tag)) return null;
   const kids = [...node.childNodes].map(convert);
   return createElement(tag, propsOf(node, key), ...kids);
 }

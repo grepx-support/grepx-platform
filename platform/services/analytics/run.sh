@@ -9,6 +9,7 @@
 # CHECK_EVERY_MIN to also check chart alerts. Scripts run in locked-down workers (node --permission).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
+SELF="$HERE/$(basename "$0")"                  # call ourselves by full path: after cd, a relative $0 no longer points here
 ROOT_LIBS="$(cd "$HERE/../../libs/web-react/src" && pwd)"          # the only other code it reads (Phase Z: no --allow-fs-read=*)
 say() { printf '%s %-5s [analytics] %s\n' "$(date '+%F %T')" "$1" "$2"; }
 mkdir -p run logs
@@ -29,10 +30,10 @@ case "${1:-status}" in
     echo $! > run/api.pid; sleep 2
     curl -fsS -m 3 "http://$ANALYTICS_HOST:$ANALYTICS_PORT/health" >/dev/null && say OK "answers on $ANALYTICS_HOST:$ANALYTICS_PORT" || { say WARN "not answering - logs/api.log:"; tail -n 20 logs/api.log; } ;;
   stop) alive && kill "$(cat run/api.pid)" 2>/dev/null || true; rm -f run/api.pid; say OK "stopped" ;;
-  restart) "$0" stop; "$0" start ;;
+  restart) bash "$SELF" stop; bash "$SELF" start ;;
   status) alive && say OK "UP (pid $(cat run/api.pid), $ANALYTICS_HOST:$ANALYTICS_PORT)" || say WARN "DOWN" ;;
   test) exec node --test test/*.test.js ;;
-  deploy) "$0" setup && "$0" test && "$0" restart && "$0" token ;;
+  deploy) bash "$SELF" setup && bash "$SELF" test && bash "$SELF" restart && bash "$SELF" token ;;
   url) echo "http://$ANALYTICS_HOST:$ANALYTICS_PORT" ;;
   token) say OK "for Ocean Studio's .env (its BFF): ANALYTICS_URL=http://$ANALYTICS_HOST:$ANALYTICS_PORT  ANALYTICS_TOKEN=$ANALYTICS_TOKEN" ;;
   *) echo "usage: $0 setup|start|stop|restart|status|test|deploy|url|token" >&2; exit 2 ;;
