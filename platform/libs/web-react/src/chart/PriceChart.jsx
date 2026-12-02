@@ -11,6 +11,7 @@
 // saved scripts, chart layouts and alerts (`where` = {asset_class, instrument} for an alert).
 //   <PriceChart bars={[{time: "2026-12-01", open, high, low, close, volume}]} storageKey="crypto" library={scriptsOf(sea)} />
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "../kit.jsx";
 import { INDICATORS, indicatorLabel } from "../ta/indicators.js";
 import { runScript } from "../script/client.js";
 import { ScriptPanel } from "../script/ScriptPanel.jsx";
@@ -120,11 +121,11 @@ export function PriceChart({ bars: rows, storageKey = "default", drawKey = stora
   return (
     <div className="sm-chart">
       <div className="sm-chart-bar">
-        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "pick" ? null : { kind: "pick" })} aria-expanded={panel?.kind === "pick"}>+ Indicator</button>
-        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "script" ? null : { kind: "script" })} aria-expanded={panel?.kind === "script"}>{"</>"} Scripts</button>
-        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "draw" ? null : { kind: "draw" })} aria-expanded={panel?.kind === "draw"}>✎ Draw</button>
-        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "trade" ? null : { kind: "trade" })} aria-expanded={panel?.kind === "trade"}>⏯ Replay &amp; trade</button>
-        {alerts && where ? <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "alert" ? null : { kind: "alert" })} aria-expanded={panel?.kind === "alert"}>🔔 Alert</button> : null}
+        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "pick" ? null : { kind: "pick" })} aria-expanded={panel?.kind === "pick"}><Icon name="plus" size={14} /> Indicator</button>
+        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "script" ? null : { kind: "script" })} aria-expanded={panel?.kind === "script"}><Icon name="code" size={14} /> Scripts</button>
+        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "draw" ? null : { kind: "draw" })} aria-expanded={panel?.kind === "draw"}><Icon name="edit" size={14} /> Draw</button>
+        <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "trade" ? null : { kind: "trade" })} aria-expanded={panel?.kind === "trade"}><Icon name="play" size={14} /> Replay &amp; trade</button>
+        {alerts && where ? <button type="button" className="btn small" onClick={() => setPanel(panel?.kind === "alert" ? null : { kind: "alert" })} aria-expanded={panel?.kind === "alert"}><Icon name="bell" size={14} /> Alert</button> : null}
         {picked.map((inst) => (
           <span key={inst.id} className={`sm-chart-chip ${errorOf(inst.id) ? "bad" : ""}`} title={errorOf(inst.id)?.message || (INDICATORS[inst.type]?.description ?? "Your script")}>
             <button type="button" onClick={() => setEditing(editing === inst.id ? null : inst.id)}>{labelOf(inst, results)}</button>

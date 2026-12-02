@@ -40,7 +40,10 @@ function brand(p) {
     Object.assign(link, { rel: "stylesheet", href: new URL(`./modules/${href}`, import.meta.url).href });   // same build as this file
     document.head.append(link);
   }
-  document.querySelector("#brand").innerHTML = `<span class="logo">${esc(p.logo || "")}</span><span>${esc(p.name)}<small>${esc(p.tagline || "")}</small></span>`;
+  const mark = p.mark ? `<img src="${esc(p.mark)}" alt="">` : esc(p.logo || "");     // the product's drawn mark (product.json "mark", an svg) or its logo character
+  const brand = document.querySelector("#brand");
+  brand.innerHTML = `<span class="logo">${mark}</span><span>${esc(p.name)}<small>${esc(p.tagline || "")}</small></span>`;
+  brand.title = p.tagline || p.name;
 }
 
 /** The phone's browser bar takes the palette's main colour. */

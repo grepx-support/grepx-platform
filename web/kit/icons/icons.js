@@ -70,6 +70,7 @@ const ICONS = {
   monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
   flame: "M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8a7 7 0 0 0 7 7z",
   play: "M7 4l13 8-13 8z",
+  code: "M8 6l-6 6 6 6M16 6l6 6-6 6",
   pause: "M7 4h4v16H7zM14 4h4v16h-4z",
   bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
   receipt: "M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h4",

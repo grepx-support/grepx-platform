@@ -77,7 +77,7 @@ describe("PriceChart with scripts", () => {
     const library = { list: vi.fn(async () => []), save: vi.fn(async (s) => ({ ...s, id: "x1" })), remove: vi.fn() };
     render(<PriceChart bars={ROWS} storageKey="s" load={async () => L} run={inline} library={library} editorLoad={() => new Promise(() => {})} />);
     await act(async () => {});
-    fireEvent.click(screen.getByText("</> Scripts"));
+    fireEvent.click(screen.getByRole("button", { name: "Scripts" }));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: String(TEMPLATES.indexOf(EMA_CROSS)) } });
     await act(async () => { fireEvent.click(screen.getByText("Run on chart")); });
     await act(async () => {});

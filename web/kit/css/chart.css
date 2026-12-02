@@ -54,6 +54,9 @@
 .sm-draw-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
 .sm-layouts { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
 .sm-layouts input { width: 170px; }
+.sm-layouts select, .sm-layouts input { height: 30px; padding: 3px 9px; font-size: 13px; border-radius: 8px; }   /* the size of the toolbar's buttons, not of a form */
+.sm-layouts .btn, .sm-chart-bar > .btn { white-space: nowrap; }
+.sm-chart-bar > .btn .kit-icon { margin-right: 2px; vertical-align: -2px; }
 .sm-alerts { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .sm-alerts .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sm-alerts input[type=number] { width: 110px; } .sm-alerts input[aria-label^=Webhook] { width: 260px; }

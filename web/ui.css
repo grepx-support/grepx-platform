@@ -22,7 +22,7 @@
 .kit-tabbar { display: none; }
 @media (max-width: 760px) {
   .kit-tabbar:not([hidden]) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--panel, #fff) 88%, transparent);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card, #fff) 92%, transparent);
     backdrop-filter: blur(14px); border-top: 1px solid var(--line, #e5e7eb); }
   .kit-tabbar a, .kit-tabbar button { display: grid; justify-items: center; gap: 2px; padding: 6px 0; border: 0; background: none; color: var(--muted, #64748b);
     font: 600 11px/1.1 inherit; text-decoration: none; border-radius: 12px; min-height: 52px; }

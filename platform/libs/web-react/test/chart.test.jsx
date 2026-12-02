@@ -59,7 +59,7 @@ describe("PriceChart", () => {
     await act(async () => {});
     expect(added.map((s) => [s.kind, s.pane])).toEqual([["candles", 0], ["hist", 0], ["line", 0], ["line", 1]]);
     expect(screen.getByText("SMA 50 close")).toBeTruthy();
-    fireEvent.click(screen.getByText("+ Indicator"));
+    fireEvent.click(screen.getByRole("button", { name: "Indicator" }));
     fireEvent.change(screen.getByPlaceholderText(/Search \d+ indicators/), { target: { value: "macd" } });
     await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /MACD/ })[0]); });
     expect(added.filter((s) => s.pane === 2).length).toBeGreaterThan(0);
@@ -80,7 +80,7 @@ describe("PriceChart layouts and drawing tools", () => {
     expect(layouts.save.mock.calls[0][0]).toMatchObject({ name: "Mine", items: [{ type: "volume" }, { type: "sma" }, { type: "rsi" }] });
     await act(async () => { fireEvent.change(screen.getByLabelText("Put a saved layout on this chart"), { target: { value: "swing" } }); });
     expect(screen.getByText("EMA 9 close")).toBeTruthy();
-    fireEvent.click(screen.getByText("✎ Draw"));
+    fireEvent.click(screen.getByRole("button", { name: "Draw" }));
     expect(screen.getByRole("toolbar", { name: "Drawing tools" })).toBeTruthy();
     expect(screen.getByTitle("Fib retracement")).toBeTruthy();
   });
@@ -93,7 +93,7 @@ describe("PriceChart alerts", () => {
     const alerts = { list: vi.fn(async () => []), save: vi.fn(async (a) => a), remove: vi.fn() };
     render(<PriceChart bars={ROWS} storageKey="a" alerts={alerts} where={{ asset_class: "crypto", instrument: "CRYPTO:BTC" }} load={async () => L} />);
     await act(async () => {});
-    fireEvent.click(screen.getByText("🔔 Alert"));
+    fireEvent.click(screen.getByRole("button", { name: "Alert" }));
     await act(async () => { fireEvent.click(screen.getByText("Create alert")); });
     expect(alerts.save.mock.calls[0][0]).toMatchObject({ kind: "price", op: "crosses_above", value: 160, asset_class: "crypto", instrument: "CRYPTO:BTC" });
     fireEvent.change(screen.getByLabelText("When"), { target: { value: "i2" } });

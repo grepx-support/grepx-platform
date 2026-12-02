@@ -100,6 +100,7 @@ a.kit-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 
 .kit-empty { text-align: center; padding: 30px 16px; color: var(--muted); } .kit-empty .kit-icon { color: var(--area, var(--primary)); opacity: .8; }
 .kit-empty h3 { color: var(--ink); margin: 8px 0 4px; }
+.kit-empty p { max-width: 62ch; margin-inline: auto; }   /* a sentence, not a banner across a wide screen */
 .kit-progress { position: relative; height: 22px; border-radius: 99px; background: var(--bg-2); overflow: hidden; }
 .kit-progress i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--area, var(--primary)), color-mix(in srgb, var(--area, var(--primary)) 60%, #fff)); transition: width .6s ease; }
 .kit-progress.done i { background: linear-gradient(90deg, var(--good), color-mix(in srgb, var(--good) 60%, #fff)); }
