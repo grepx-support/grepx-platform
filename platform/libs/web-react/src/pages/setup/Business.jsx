@@ -12,6 +12,7 @@ import { useState } from "react";
 import { resetBiz } from "/assets/modules/business/lib/business.js";
 import { Icon } from "../../kit.jsx";
 import { RegionField } from "../../regions.jsx";
+import { CurrencyField, TimezoneField } from "../../zones.jsx";
 import { api, run } from "../../shell.js";
 import { values } from "./common.jsx";
 
@@ -33,7 +34,7 @@ export function Business({ s, redraw, noun = "Company", aiText = "", Sections = 
   return (
     <form className="grid two" onSubmit={submit}>
       <section className="card accent"><h2><Icon name="building" /> {noun}</h2><label>Name<input name="name" defaultValue={b.name} required /></label>
-        <div className="row"><label>Currency<input name="currency" defaultValue={b.currency} maxLength={3} required /></label><label>Time zone<input name="timezone" defaultValue={b.timezone} required /></label></div>
+        <div className="row"><CurrencyField value={b.currency} /><TimezoneField value={b.timezone} /></div>
         {invoicing ? <><label>Legal name (on invoices)<input name="legal_name" defaultValue={bill.legal_name || ""} /></label><label>Address<textarea name="address" rows={2} defaultValue={bill.address || ""} /></label>
         <label>How to pay (bank, PayNow / UEN - printed on invoices)<textarea name="payment_note" rows={2} defaultValue={bill.payment_note || ""} /></label></> : null}</section>
       {invoicing ? <section className="card accent" style={{ "--area": "#16a34a" }}><h2><Icon name="receipt" /> Tax</h2>

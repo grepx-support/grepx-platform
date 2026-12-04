@@ -14,6 +14,7 @@ import { Icon, KpiRow, PageHead, Password } from "../kit.jsx";
 import { Loaded, useArea, useLoad } from "../hooks.jsx";
 import { area, head } from "../areas.js";
 import { api, confirm, run } from "../shell.js";
+import { CurrencyField, TimezoneField } from "../zones.jsx";
 
 export const BUSINESS_WORDS = {
   places: "Offices", placesArea: "setup", newTitle: "Set up a new business", nameLabel: "Business name", create: "Create business",
@@ -31,7 +32,7 @@ function NewBusiness({ words: w, onMade }) {
   return (
     <form className="card accent k-section" onSubmit={submit}><h2>{w.newTitle}</h2>
       <div className="row"><label>{w.nameLabel}<input name="name" required /></label>
-        <label>Currency<input name="currency" required maxLength={3} placeholder="SGD" /></label><label>Time zone<input name="timezone" required placeholder="Asia/Singapore" /></label></div>
+        <CurrencyField /><TimezoneField /></div>
       <h2 className="k-section">Owner</h2>
       <div className="row"><label>Name<input name="oname" required /></label><label>Email (login)<input name="email" type="email" required /></label>
         <label>Phone<input name="phone" required placeholder="+65 9123 4567" /></label><label>Password (8+)<Password name="password" minLength={8} required /></label></div>
