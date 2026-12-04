@@ -21,12 +21,16 @@ export const BUSINESS_WORDS = {
 };
 
 function NewBusiness({ words: w, onMade }) {
+  const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     const d = new FormData(e.target);
     if (await run(() => api("/platform/businesses", { method: "POST", body: { name: d.get("name"), currency: d.get("currency"), timezone: d.get("timezone"),
       owner: { name: d.get("oname"), email: d.get("email"), phone: d.get("phone"), password: d.get("password") }, start_with: d.get("start_with") } }),
     d.get("start_with") === "demo" ? "Business created - filling it with sample data (about a minute)" : "Business created")) onMade();
+    else setBusy(false);
   };
   return (
     <form className="card accent k-section" onSubmit={submit}><h2>{w.newTitle}</h2>
@@ -34,11 +38,11 @@ function NewBusiness({ words: w, onMade }) {
         <label>Currency<input name="currency" required maxLength={3} placeholder="SGD" /></label><label>Time zone<input name="timezone" required placeholder="Asia/Singapore" /></label></div>
       <h2 className="k-section">Owner</h2>
       <div className="row"><label>Name<input name="oname" required /></label><label>Email (login)<input name="email" type="email" required /></label>
-        <label>Phone<input name="phone" required placeholder="+65 9123 4567" /></label><label>Password (8+)<Password name="password" minLength={8} required /></label></div>
+        <label>Phone<input name="phone" type="tel" pattern="\+?\d[\d\s\-]{6,}" title="Phone with country code, e.g. +65 9123 4567" required placeholder="+65 9123 4567" /></label><label>Password (8+)<Password name="password" minLength={8} required /></label></div>
       <h2 className="k-section">Start with</h2>
       <div className="row"><label className="check"><input type="radio" name="start_with" value="demo" defaultChecked /> <b>{w.demo[0]}</b> - {w.demo[1]}</label>
         <label className="check"><input type="radio" name="start_with" value="empty" /> <b>{w.empty[0]}</b> - {w.empty[1]}</label></div>
-      <p><button className="btn primary">{w.create}</button></p>
+      <p><button className="btn primary" disabled={busy}>{busy ? "Creating…" : w.create}</button></p>
       <p className="muted small">{w.roles}{w.demoNote ? <>{" "}{w.demoNote}</> : null}</p></form>
   );
 }
