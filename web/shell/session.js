@@ -29,7 +29,7 @@ export function logout() {
   state.me = null;
   try { localStorage.removeItem("session"); localStorage.removeItem("support.return"); } catch (e) { /* storage unavailable */ }
   changed();
-  location.hash = "#/";
+  location.hash = "#/login";
 }
 onUnauthorized(logout);
 
