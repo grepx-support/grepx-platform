@@ -46,20 +46,19 @@ def alive(pid: int) -> bool:
 
 
 def stop_process(pid: int, wait: float = 5.0) -> bool:
-    """Ask it to stop, wait up to WAIT seconds, then force; True when it had to be forced.
+    """Stop it; True when it had to be forced.
 
-    Windows: taskkill /T takes the whole tree (the Microsoft Store python.exe is a launcher with the real one below it).
+    Linux/mac: SIGTERM, up to WAIT seconds, then SIGKILL. Windows: taskkill /T /F at once - a polite taskkill only
+    reaches windows, and services have none (it cost 5 s each and then forced anyway); /T takes the whole tree
+    (the Microsoft Store python.exe is a launcher with the real one below it).
     """
     if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(pid), "/T"], capture_output=True)
-    else:
-        os.kill(pid, signal.SIGTERM)
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        return False
+    os.kill(pid, signal.SIGTERM)
     for _ in range(int(wait * 10)):
         if not alive(pid):
             return False
         time.sleep(0.1)
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
-    else:
-        os.kill(pid, signal.SIGKILL)
+    os.kill(pid, signal.SIGKILL)
     return True
