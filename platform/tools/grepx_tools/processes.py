@@ -13,6 +13,7 @@ from pathlib import Path
 
 from log import say
 from nexus import nexus_binary, nexus_port, nexus_up
+from spawn import detached
 from workspace import LOGS, ROOT, RUN, env, python_for, registry, targets
 
 
@@ -105,7 +106,7 @@ def start(arg: str) -> None:
         else:
             log = open(LOGS / f"{name}.log", "a", encoding="utf-8")
         proc = subprocess.Popen(command, cwd=workdir, env={**env(name), **extra},
-                                stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                                stdout=log, stderr=subprocess.STDOUT, **detached())
         (RUN / f"{name}.pid").write_text(str(proc.pid))
         say("OK", name, f"started pid={proc.pid} log=logs/{name}.log")
         if name == "nexus-server":

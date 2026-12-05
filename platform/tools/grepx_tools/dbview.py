@@ -36,6 +36,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from log import say
+from spawn import detached
 from workspace import LOGS, ROOT, RUN, dotenv
 
 NAME = "dbview"
@@ -226,7 +227,7 @@ def start() -> int:
                "--setting", "max_returned_rows", "2000", "--setting", "allow_download", "off"]
     log = open(LOGS / f"{NAME}.log", "a", encoding="utf-8")
     run_env = {**os.environ, "DBVIEW_PASSWORD_HASH": hash_password(password())}
-    proc = subprocess.Popen(command, cwd=ROOT, env=run_env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    proc = subprocess.Popen(command, cwd=ROOT, env=run_env, stdout=log, stderr=subprocess.STDOUT, **detached())
     PID.write_text(str(proc.pid))
     PORT_FILE.write_text(str(port))
     for _ in range(40):
