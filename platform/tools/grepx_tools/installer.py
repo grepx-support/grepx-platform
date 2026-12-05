@@ -5,12 +5,34 @@
 """Install: run each service's own setup.sh with progress, timing and a summary."""
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import time
 
 from log import say
 from workspace import LOGS, ROOT, env, registry, targets
+
+
+def _git_bash():
+    """Find Git Bash (not WSL's bash) on Windows."""
+    if os.name != "nt":
+        return "bash"
+    for d in [r"C:\Program Files\Git\bin", r"C:\Program Files (x86)\Git\bin"]:
+        p = os.path.join(d, "bash.exe")
+        if os.path.isfile(p):
+            return p
+    return "bash"
+
+
+def _shell_path(p):
+    """On Windows turn a Path into a forward-slash string bash can use; no-op elsewhere."""
+    if os.name != "nt":
+        return str(p)
+    s = p.as_posix() if hasattr(p, "as_posix") else str(p).replace("\\", "/")
+    if len(s) >= 2 and s[1] == ":":
+        s = "/" + s[0].lower() + s[2:]
+    return s
 
 
 def setup_all(arg: str, mode: str = "install") -> int:
@@ -24,7 +46,7 @@ def setup_all(arg: str, mode: str = "install") -> int:
         say("INFO", "setup", f"[{i}/{len(names)}] {name}")
         log = LOGS / "setup" / f"{name}.log"
         with open(log, "w", encoding="utf-8") as out:
-            proc = subprocess.Popen(["bash", str(registry()[name]["path"] / "setup.sh"), mode], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env(name))
+            proc = subprocess.Popen([_git_bash(), _shell_path(registry()[name]["path"] / "setup.sh"), mode], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env(name))
             for line in proc.stdout:
                 out.write(line)
                 if re.match(r"^\d{4}-\d\d-\d\d ", line):   # the service script's own log lines (already in scripts.log)

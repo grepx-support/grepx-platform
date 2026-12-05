@@ -19,7 +19,13 @@ from workspace import LOGS, ROOT, RUN, env, python_for, registry, targets
 def command_for(name: str, path: Path) -> tuple[list[str], Path]:
     """(command, working directory) for a service."""
     if name == "nexus-server":
-        return [str(nexus_binary(path))], path    # C++ server: runs from its folder, uses bin/nexus_data.db
+        binary = nexus_binary(path)
+        if os.name == "nt" and not str(binary).endswith(".exe"):
+            wsl_path = binary.as_posix()
+            if len(wsl_path) >= 2 and wsl_path[1] == ":":
+                wsl_path = "/mnt/" + wsl_path[0].lower() + wsl_path[2:]
+            return ["wsl", wsl_path], path
+        return [str(binary)], path
     return [python_for(path), str(path / "src" / "main.py")], ROOT
 
 
@@ -93,7 +99,7 @@ def start(arg: str) -> None:
             say("WARN", name, f"port {nexus_port()} answers but its process can't be seen (other user?) - not starting a second one")
             continue
         command, workdir = command_for(name, registry()[name]["path"])
-        if name == "nexus-server" and not Path(command[0]).is_file():
+        if name == "nexus-server" and command[0] != "wsl" and not Path(command[0]).is_file():
             say("ERROR", name, f"{Path(command[0]).relative_to(ROOT)} missing - copy the C++ nexus_server binary there")
             continue
         rotate(LOGS / f"{name}.log")
@@ -101,6 +107,8 @@ def start(arg: str) -> None:
         extra = {"GREPX_PROJECT": registry()[name]["project"]}
         if name == "nexus-server":   # the C++ server writes its own log file; console copy goes to .console.log
             extra["NEXUS_LOG_PATH"] = str(LOGS / f"{name}.log")
+            if os.name == "nt" and command[0] == "wsl":
+                extra["WSLENV"] = "NEXUS_PORT:NEXUS_LOG_PATH/p:GREPX_PROJECT"
             log = open(LOGS / f"{name}.console.log", "a", encoding="utf-8")
         else:
             log = open(LOGS / f"{name}.log", "a", encoding="utf-8")
@@ -109,7 +117,8 @@ def start(arg: str) -> None:
         (RUN / f"{name}.pid").write_text(str(proc.pid))
         say("OK", name, f"started pid={proc.pid} log=logs/{name}.log")
         if name == "nexus-server":
-            for _ in range(40):
+            attempts = 240 if os.name == "nt" else 40
+            for _ in range(attempts):
                 if nexus_up(0.5):
                     say("OK", name, f"ready on port {nexus_port()}")
                     break
@@ -140,5 +149,11 @@ def stop(arg: str) -> None:
         except PermissionError:
             say("ERROR", name, f"no permission to stop pid {pid}")
             continue
+        if name == "nexus-server" and os.name == "nt":
+            try:
+                subprocess.run(["wsl", "bash", "-c", "pkill -f nexus_server || true"],
+                               capture_output=True, timeout=15)
+            except subprocess.TimeoutExpired:
+                pass
         (RUN / f"{name}.pid").unlink(missing_ok=True)
         say("OK", name, f"stopped (pid {pid})")

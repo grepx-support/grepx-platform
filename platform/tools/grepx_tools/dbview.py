@@ -212,11 +212,18 @@ def start() -> int:
     links = RUN / f"{NAME}-db"
     links.mkdir(exist_ok=True)
     for old in links.iterdir():
-        old.unlink()
+        try:
+            old.unlink()
+        except OSError:
+            pass
     paths = []
     for name, path in files.items():
         link = links / f"{name}.db"
-        link.symlink_to(path)
+        try:
+            link.symlink_to(path)
+        except OSError:
+            import shutil
+            shutil.copy2(path, link)
         paths.append(str(link))
     plugins = RUN / f"{NAME}-plugins"
     plugins.mkdir(exist_ok=True)
