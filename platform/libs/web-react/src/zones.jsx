@@ -9,13 +9,17 @@
 import { useMemo } from "react";
 
 const listed = (kind, fallback) => { try { return Intl.supportedValuesOf(kind); } catch { return fallback; } };
+// Chrome still lists some zones by their old names (Asia/Calcutta); show and save the current IANA name.
+const RENAMED = { "Asia/Calcutta": "Asia/Kolkata", "Asia/Saigon": "Asia/Ho_Chi_Minh", "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Rangoon": "Asia/Yangon", "Europe/Kiev": "Europe/Kyiv", "America/Godthab": "America/Nuuk", "Atlantic/Faeroe": "Atlantic/Faroe" };
+const modern = (z) => RENAMED[z] || z;
 const ZONES = ["UTC", "Asia/Kolkata", "Asia/Singapore", "Asia/Dubai", "Europe/London", "America/New_York"];
 const CURRENCIES = ["INR", "SGD", "USD", "EUR", "GBP", "AED"];
-export const browserZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } };
+export const browserZone = () => { try { return modern(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"); } catch { return "UTC"; } };
 
 /** Every time zone, "Asia/Kolkata (UTC+05:30)" - the current one first if it is not in the list (so nothing is lost). */
 export function zoneOptions(current = "") {
-  const all = listed("timeZone", ZONES);
+  const all = [...new Set(listed("timeZone", ZONES).map(modern))].sort();
   const offset = (z) => { try { return new Intl.DateTimeFormat("en", { timeZone: z, timeZoneName: "longOffset" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value.replace("GMT", "UTC") || ""; } catch { return ""; } };
   return [...(current && !all.includes(current) ? [current] : []), ...all].map((z) => ({ value: z, label: `${z.replace(/_/g, " ")}${offset(z) ? ` (${offset(z) === "UTC" ? "UTC+00:00" : offset(z)})` : ""}` }));
 }
