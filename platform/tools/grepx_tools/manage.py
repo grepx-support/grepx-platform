@@ -9,7 +9,8 @@
     scripts/run.sh stop  [all|name]
     scripts/run.sh status
     scripts/run.sh seed                  # load each product's catalogue (config/projects/<p>.yaml catalog:) into the common services
-    scripts/run.sh admin EMAIL PASSWORD NAME PHONE
+    scripts/run.sh admin EMAIL PASSWORD NAME PHONE   # PHONE as +<country code><number>
+    scripts/run.sh admin-code            # the code for the log-in page's "Set up the admin" (no admin yet)
     scripts/run.sh test [path]           # every service's tests, each in its own process
     scripts/run.sh catalog | find WORD   # service registry
     scripts/run.sh new common|product/<p> NAME --table T --actions A,B   # scaffold a service
@@ -126,6 +127,7 @@ COMMANDS = {
     "monitor": observability,
     "seed": lambda a: tool("seed.py", *a),
     "admin": lambda a: tool("create_admin.py", *a),
+    "admin-code": lambda a: tool("create_admin.py", "code"),
     "backup": lambda a: tool("backup.py", *a),
     "restore": lambda a: tool("backup.py", "restore", *a),
     "migrate": lambda a: tool("migrate.py", *a),

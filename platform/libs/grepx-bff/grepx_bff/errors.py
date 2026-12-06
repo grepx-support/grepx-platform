@@ -17,6 +17,8 @@ COPY = {   # reason codes of the common services; each product registers its own
     "READ_ONLY_SUPPORT": "You are viewing as platform support (read only) - nothing can be changed.",
     "INVALID_TIMEZONE": "Pick a time zone from the list (e.g. Asia/Kolkata).", "INVALID_CURRENCY": "Pick a currency from the list (e.g. INR).",
     "FORBIDDEN": "You don't have permission to do this.", "UNKNOWN_BUSINESS": "That company was not found.",
+    "WRONG_SETUP_CODE": "That setup code is not right - on the server run: scripts/run.sh admin-code",
+    "ADMIN_EXISTS": "This site already has an admin - log in instead.",
 }
 VAGUE = {"UNKNOWN", "ERROR", "INTERNAL", "INTERNAL_ERROR", "FAILED"}
 

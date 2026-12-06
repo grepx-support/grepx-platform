@@ -10,7 +10,7 @@
 #   scripts/run.sh trace   TRACE_ID        one request across every service
 #   scripts/run.sh monitor [down]          Prometheus + Loki + Grafana -> http://<server>:GRAFANA_PORT (default 3000)
 #   scripts/run.sh targets                 refresh Prometheus scrape targets after starting services
-#   scripts/run.sh seed | admin EMAIL PASS NAME PHONE | test [path] | find WORD | catalog | new ...
+#   scripts/run.sh seed | admin EMAIL PASS NAME PHONE | admin-code | test [path] | find WORD | catalog | new ...
 #   scripts/run.sh nexus-check            which value formats the running Nexus server accepts
 #   scripts/run.sh backup | restore DIR   every service database + Nexus + pictures (git push with BACKUP_GIT_REMOTE)
 #   scripts/run.sh migrate [NAME]         Nexus data migrations (platform/tools/migrations/) - stop the services first
