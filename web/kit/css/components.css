@@ -236,3 +236,11 @@ a.kit-hit > rect[rx] { transition: opacity .15s; } a.kit-hit:hover > rect[rx] { 
 .k-approval-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 14px; margin: 10px 0; }
 .k-approval-lines dt { color: var(--muted); font-size: 12px; text-transform: capitalize; } .k-approval-lines dd { margin: 2px 0 0; font-weight: 600; }
 .k-approval .row > input { flex: 1 1 220px; } .k-approval .row > .btn { flex: none; }
+
+/* Helpdesk: a ticket card on the board, the conversation in its drawer (asker left, HR right) */
+.k-ticketcard { display: grid; gap: 4px; width: 100%; text-align: left; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.k-ticket { display: grid; gap: 12px; }
+.k-thread { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.k-thread li { max-width: 85%; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--card-2); border: 1px solid var(--line); }
+.k-thread li.desk { justify-self: end; background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+.k-thread p { margin: 2px 0 0; white-space: pre-wrap; }
