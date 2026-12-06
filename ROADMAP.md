@@ -1,0 +1,16 @@
+# grepx-platform roadmap
+
+Shared shell, BFF and web kit for every GrepX product. D = done, N = next.
+
+## Look and feel
+| Feature | State | Notes |
+|---|---|---|
+| Design tokens, light/dark, palettes | D | `web/kit/css/tokens.css`, `palettes.css`; contrast-tested (`kit/test/contrast.test.mjs`) |
+| **Workspace theme (enterprise default)** | D | 2026-12-06. Google-Workspace-style: white/grey, one blue (#1a73e8), hairlines, flat elevation, pill nav, underline tabs, no gradients/glows/tilt. `css/workspace.css` + palette block. Default for every product; always offered; product.json `"palette": "brand"` opts out |
+| Workspace for React pages (web-react) | N | audit web-react components for inline colours/gradients |
+| Font: self-host Inter / Roboto (Apache/OFL) | N | drop Google Fonts call for offline/enterprise networks |
+
+## Shared modules
+| Feature | State | Notes |
+|---|---|---|
+| Approval requests router + page | D | `grepx_bff/people/approvals.py` at `/approval-requests`; `web-react/src/pages/Approvals.jsx` |

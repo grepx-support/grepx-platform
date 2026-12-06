@@ -10,6 +10,20 @@
    4.5:1 text contrast (ink on bg, muted on card, button text on primary). A new palette = one block here + one
    entry in theme/palettes.js. */
 
+/* Workspace - enterprise calm: white and light grey, one blue, grey hairlines (Google Workspace feel). The default. */
+[data-palette="workspace"]:not([data-theme="dark"]) {
+  color-scheme: light; --primary: #1a73e8; --primary-ink: #fff; --accent: #1a73e8; --link: #1967d2; --focus: #1967d2;
+  --bg: #f8f9fa; --bg-2: #f1f3f4; --card: #fff; --card-2: #f8f9fa;
+  --ink: #202124; --ink-2: #3c4043; --muted: #5f6368; --line: #dadce0;
+  --good: #137333; --bad: #c5221f; --warn: #b06000; --info: #1967d2;
+}
+[data-palette="workspace"][data-theme="dark"] {
+  color-scheme: dark; --primary: #8ab4f8; --primary-ink: #202124; --accent: #8ab4f8; --link: #8ab4f8; --focus: #8ab4f8;
+  --bg: #1f1f1f; --bg-2: #28292c; --card: #2d2e31; --card-2: #35363a;
+  --ink: #e8eaed; --ink-2: #bdc1c6; --muted: #9aa0a6; --line: #3c4043;
+  --good: #81c995; --bad: #f28b82; --warn: #fdd663; --info: #8ab4f8;
+}
+
 /* Ocean - analytics blue with amber highlights */
 [data-palette="ocean"]:not([data-theme="dark"]) {
   color-scheme: light; --primary: #1e40af; --primary-ink: #fff; --accent: #d97706;
