@@ -14,3 +14,4 @@ Shared shell, BFF and web kit for every GrepX product. D = done, N = next.
 | Feature | State | Notes |
 |---|---|---|
 | Approval requests router + page | D | `grepx_bff/people/approvals.py` at `/approval-requests`; `web-react/src/pages/Approvals.jsx` |
+| After-approval hooks | D | `@on_approved(kind)` observer: products keep other services in step after a yes; best effort |
