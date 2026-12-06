@@ -71,3 +71,20 @@
 [data-palette="workspace"] .as-me, [data-palette="workspace"] .as-send { background: var(--primary); color: var(--primary-ink); }
 [data-palette="workspace"] .as-kpi { background: var(--card-2); }
 [data-palette="workspace"] .kit-tilt, [data-palette="workspace"] .kit-tilt.kit-tilting { transform: none; background-image: none; }
+
+/* product landing pages (lp-*, sp-*: each product's own public page) - one calm blue, no rainbow icons, glows or tilt */
+[data-palette="workspace"] .lp-hero, [data-palette="workspace"] .sp-hero { background: var(--bg); }
+[data-palette="workspace"] .sp-glow, [data-palette="workspace"] .lp-mbar { display: none; }
+[data-palette="workspace"] .sp-mark { background: var(--primary); border-radius: 8px; }
+[data-palette="workspace"] .lp-mock { transform: none; border-radius: var(--radius); box-shadow: var(--shadow); }
+[data-palette="workspace"] .lp-mkpi { border-radius: var(--radius-sm); }
+[data-palette="workspace"] .lp-mrow i::after { background: var(--primary); }
+[data-palette="workspace"] .lp-mrun { color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); border-radius: var(--radius-sm); }
+[data-palette="workspace"] .lp-feat > span { background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); box-shadow: none; border-radius: 50%; }
+[data-palette="workspace"] .lp-feat:hover { transform: none; box-shadow: var(--shadow); }
+[data-palette="workspace"] .lp-kicker { color: var(--muted); font-weight: 600; }
+[data-palette="workspace"] .lp-hero h1, [data-palette="workspace"] .sp-hero h1 { font-weight: 600; letter-spacing: -0.02em; }
+[data-palette="workspace"] .lp-hero h1 em { color: var(--ink); }
+[data-palette="workspace"] .sp-phone i, [data-palette="workspace"] .sp-laptop i { background: var(--primary); }
+[data-palette="workspace"] .sp-devices > div { animation: none; }
+[data-palette="workspace"] .lp-plan.best { box-shadow: none; }

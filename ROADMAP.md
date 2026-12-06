@@ -8,6 +8,7 @@ Shared shell, BFF and web kit for every GrepX product. D = done, N = next.
 | Design tokens, light/dark, palettes | D | `web/kit/css/tokens.css`, `palettes.css`; contrast-tested (`kit/test/contrast.test.mjs`) |
 | **Workspace theme (enterprise default)** | D | 2026-12-06. Google-Workspace-style: white/grey, one blue (#1a73e8), hairlines, flat elevation, pill nav, underline tabs, no gradients/glows/tilt. `css/workspace.css` + palette block. Default for every product; always offered; product.json `"palette": "brand"` opts out |
 | Workspace for React pages (web-react) | N | audit web-react components for inline colours/gradients |
+| Workspace on landing pages | D | `workspace.css` calms every product's public page (lp-*, sp-*): one colour, no rainbow icons, glow, tilt |
 | Font: self-host Inter / Roboto (Apache/OFL) | N | drop Google Fonts call for offline/enterprise networks |
 
 ## Shared modules
@@ -19,3 +20,4 @@ Shared shell, BFF and web kit for every GrepX product. D = done, N = next.
 | Helpdesk | D | `grepx_bff/people/helpdesk.py` + `tickets.py` (pure); web-react `Helpdesk.jsx`, `MyHelp.jsx`, `Ticket.jsx`; task-service COMMENT + status note |
 | Attendance month + corrections | D | `grepx_bff/people/attendance.py` + `month.py` (pure); web-react `Attendance.jsx`, `MyAttendance.jsx`, `FixDay.jsx`; roster-service CORRECT (held by approval-service for staff) |
 | Team leads approve their reports' leave | D | `people/reports.py` (strategy: product says who reports to whom), `leave.py` `/leave/reports`; web-react `TeamLeave.jsx` |
+| Customisable home (HomeBoard) | D | `web-react/src/home/HomeBoard.jsx` + `arrange.js`: product lists widgets {id,title,icon,size,href,render}; viewer Customise: drag / arrows, width S-M-Wide, hide, add back, reset; saved per viewer (kit DashboardLayout + store). Used by People HR home. NEXT: FleetWise, Kitchen homes adopt it; save layout on the server per user |

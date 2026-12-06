@@ -262,3 +262,18 @@ a.kit-hit > rect[rx] { transition: opacity .15s; } a.kit-hit:hover > rect[rx] { 
 .k-attcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .k-attday { display: grid; gap: 2px; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
 .k-attday.we { background: var(--bg-2); } .k-attday b { font-size: 15px; }
+
+/* Customisable home (web-react HomeBoard): tiles on a 3-column grid, s / m / l = 1 / 2 / 3 columns */
+.k-home-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin: -6px 0 12px; }
+.k-home-bar .kit-chips { margin-right: auto; align-items: center; }
+.k-home-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.k-tile { grid-column: span 1; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.k-tile.size-m { grid-column: span 2; } .k-tile.size-l { grid-column: 1 / -1; }
+.k-tile > header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--muted); }
+.k-tile > header h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.k-tile > header a { color: inherit; text-decoration: none; } .k-tile > header a:hover h2 { color: var(--primary); }
+.k-tile-tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.k-tile-grip { cursor: grab; display: inline-grid; place-items: center; color: var(--muted); touch-action: none; }
+.k-tile.editing { border-style: dashed; } .k-tile.over { box-shadow: inset 0 0 0 2px var(--primary); } .k-tile.lifted { box-shadow: var(--shadow-lg); opacity: .9; }
+.k-tile .kit-kpis { margin-bottom: 0; }
+@media (max-width: 900px) { .k-home-grid { grid-template-columns: 1fr; } .k-tile.size-m, .k-tile.size-l { grid-column: auto; } }
