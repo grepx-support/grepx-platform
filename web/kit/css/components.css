@@ -244,3 +244,21 @@ a.kit-hit > rect[rx] { transition: opacity .15s; } a.kit-hit:hover > rect[rx] { 
 .k-thread li { max-width: 85%; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--card-2); border: 1px solid var(--line); }
 .k-thread li.desk { justify-self: end; background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
 .k-thread p { margin: 2px 0 0; white-space: pre-wrap; }
+
+/* Attendance: the team month grid, my month as day tiles, state codes */
+.k-monthnav { align-items: center; gap: 8px; }
+.k-legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); }
+.k-att { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; font: 600 11px var(--font); color: var(--muted); cursor: pointer; font-style: normal; }
+.k-att:hover { border-color: var(--line); }
+.k-att.good, .k-attday.good { background: var(--good-bg); color: var(--good); } .k-att.warn, .k-attday.warn { background: var(--warn-bg); color: var(--warn); }
+.k-att.bad, .k-attday.bad { background: var(--bad-bg); color: var(--bad); } .k-att.info, .k-attday.info { background: var(--info-bg); color: var(--info); }
+.k-att.fixed { box-shadow: inset 0 -2px 0 currentColor; }
+.k-attgrid-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.k-attgrid { border-collapse: collapse; font-size: 12px; }
+.k-attgrid th, .k-attgrid td { padding: 3px 2px; text-align: center; border-bottom: 1px solid var(--line); }
+.k-attgrid tbody th { position: sticky; left: 0; background: var(--card); text-align: left; padding: 6px 10px; white-space: nowrap; font-weight: 500; }
+.k-attgrid .we { background: var(--bg-2); }
+.k-attcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.k-attday { display: grid; gap: 2px; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
+.k-attday.we { background: var(--bg-2); } .k-attday b { font-size: 15px; }

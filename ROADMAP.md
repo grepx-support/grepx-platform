@@ -17,3 +17,4 @@ Shared shell, BFF and web kit for every GrepX product. D = done, N = next.
 | After-approval hooks | D | `@on_approved(kind)` observer: products keep other services in step after a yes; best effort |
 | Notices (team messages) | D | `grepx_bff/people/notices.py` `/notices` (Team feature) + `web-react/src/pages/Notices.jsx`; notification-service broadcast template, history from the delivery log |
 | Helpdesk | D | `grepx_bff/people/helpdesk.py` + `tickets.py` (pure); web-react `Helpdesk.jsx`, `MyHelp.jsx`, `Ticket.jsx`; task-service COMMENT + status note |
+| Attendance month + corrections | D | `grepx_bff/people/attendance.py` + `month.py` (pure); web-react `Attendance.jsx`, `MyAttendance.jsx`, `FixDay.jsx`; roster-service CORRECT (held by approval-service for staff) |
