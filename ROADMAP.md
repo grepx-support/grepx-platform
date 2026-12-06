@@ -18,3 +18,4 @@ Shared shell, BFF and web kit for every GrepX product. D = done, N = next.
 | Notices (team messages) | D | `grepx_bff/people/notices.py` `/notices` (Team feature) + `web-react/src/pages/Notices.jsx`; notification-service broadcast template, history from the delivery log |
 | Helpdesk | D | `grepx_bff/people/helpdesk.py` + `tickets.py` (pure); web-react `Helpdesk.jsx`, `MyHelp.jsx`, `Ticket.jsx`; task-service COMMENT + status note |
 | Attendance month + corrections | D | `grepx_bff/people/attendance.py` + `month.py` (pure); web-react `Attendance.jsx`, `MyAttendance.jsx`, `FixDay.jsx`; roster-service CORRECT (held by approval-service for staff) |
+| Team leads approve their reports' leave | D | `people/reports.py` (strategy: product says who reports to whom), `leave.py` `/leave/reports`; web-react `TeamLeave.jsx` |
