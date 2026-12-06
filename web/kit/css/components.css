@@ -230,3 +230,9 @@ a.kit-hit > rect[rx] { transition: opacity .15s; } a.kit-hit:hover > rect[rx] { 
 .kit-seg > .on, .kit-seg > [aria-pressed="true"], .kit-seg > [aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .kit-seg > :focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
+
+/* Approvals (web-react pages/Approvals.jsx): one card per request, its lines, then the yes / no row. */
+.k-approval { margin-bottom: 12px; } .k-approval h2 { margin: 0 0 2px; font-size: 1.05rem; }
+.k-approval-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 14px; margin: 10px 0; }
+.k-approval-lines dt { color: var(--muted); font-size: 12px; text-transform: capitalize; } .k-approval-lines dd { margin: 2px 0 0; font-weight: 600; }
+.k-approval .row > input { flex: 1 1 220px; } .k-approval .row > .btn { flex: none; }
