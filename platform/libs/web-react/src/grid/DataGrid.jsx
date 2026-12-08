@@ -10,7 +10,8 @@
 // saved to its item through the page's own onSave (the service checks it); a row added at the bottom goes through onAdd.
 // Cells not saved turn red with the reason under the grid. Edit selection: the selected rows x columns open in a panel,
 // change them there (a whole column at once, or one by one, or paste a block from Excel) and put them back in one step
-// (one undo). One row opens whole: double-click its row number, or "Edit row" / Ctrl+E on any of its cells. Same props as the older Sheet:
+// (one undo). One row opens whole: double-click its row number, or "Edit row" / Ctrl+E on any of its cells.
+// Right-click: Copy, Cut, Paste, Edit, Add a row, Duplicate, Clear - as in Excel (the keys work too); "+ Row" adds one. Same props as the older Sheet:
 //   <DataGrid columns={[{ key, head, type: text|long|number|money|date|time|select, options, readOnly, width }]}
 //     rows={list} rowKey={(r) => r.id} onSave={(row, key, value) => item?} onAdd={(values) => item} label="Jobs" noun="jobs"
 //     describe={(row) => row.job_no} side={<aside …/>} />     describe: how a row is named in Edit selection; side: a panel beside the grid
@@ -24,7 +25,9 @@
 // It opens once with its rows: a different set (another month) is a new DataGrid - give it a key.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseEdit } from "./cells.js";
+import { asText, copyOf, toClear } from "./clip.js";
 import { ColumnMenu } from "./ColumnMenu.jsx";
+import { ContextMenu } from "./ContextMenu.jsx";
 import { EditSelection, labeller } from "./EditSelection.jsx";
 import { Footer } from "./Footer.jsx";
 import { grouped, isHead } from "./groups.js";
@@ -36,7 +39,7 @@ import { ownColumns } from "./ownColumns.js";
 import { arrange, loadPrefs, moved, savePrefs } from "./prefs.js";
 import { EditQueue } from "./saver.js";
 import { rangeStats, totals } from "./stats.js";
-import { editable as editableOf, positions } from "./selection.js";
+import { editable as editableOf, positions, tsv } from "./selection.js";
 import { RowStore } from "./store.js";
 import { Toolbar } from "./Toolbar.jsx";
 import { valueOf, viewOf } from "./view.js";
@@ -66,7 +69,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const [menu, setMenu] = useState(null), [ownAt, setOwnAt] = useState(null), [range, setRange] = useState(null);
   const [picked, setPicked] = useState(null), [editing, setEditing] = useState(null);
   const [quickOn, setQuickOn] = useState(initialQuick), [groupBy, setGroupBy] = useState(""), [folded, setFolded] = useState(() => new Set());
-  const [current, setCurrent] = useState("");
+  const [current, setCurrent] = useState(""), [ctx, setCtx] = useState(null);
   const api = useRef(null);
   useEffect(() => store.subscribe(setVersion), [store]);
   useEffect(() => { let gone = false; load().then((m) => { if (!gone) setEngine(m); }, (e) => { if (!gone) setFailed(e?.message || "The grid could not open"); }); return () => { gone = true; }; }, [load]);
@@ -168,6 +171,30 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const openEdit = () => (cells === 1 ? openRows(pos.rows, everyCol) : openRows(pos.rows, pos.cols));     // one cell: its whole row
   const openRow = (r) => { if (editable && rowAt(r)) openRows([r], everyCol); };
 
+  // the right-click menu: on the selection when the click is inside it, else on the cell clicked
+  const target = (c, r) => (pos && pos.rows.includes(r) && pos.cols.includes(c) ? pos : { rows: [r], cols: [c] });
+  const rowsOf = (t) => t.rows.map(rowAt).filter(Boolean), colsOf = (t) => t.cols.map((i) => shown[i]).filter(Boolean);
+  const write = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+  const clear = (t) => queue.editMany(toClear(rowsOf(t), colsOf(t)).map(({ row, col }) => ({ rowKey: keyOf(row), key: col.key, value: "" })));
+  const addRow = (values = {}) => { const id = store.addDraft(values); if (Object.keys(values).length) queue.adding(id); setTimeout(() => api.current?.go(0, lines.length), 0); };
+  const menuItems = (t) => {
+    const many = rowsOf(t).length, cellsN = t.rows.length * t.cols.length;
+    const no = (why) => (editable ? "" : why);
+    return [
+      { label: "Copy", keys: "Ctrl+C", run: () => write(asText(rowsOf(t), colsOf(t), valueOf)) },
+      { label: "Cut", keys: "Ctrl+X", off: no("This sheet is view only"), run: async () => { await write(asText(rowsOf(t), colsOf(t), valueOf)); clear(t); } },
+      { label: "Paste", keys: "Ctrl+V", off: no("This sheet is view only"), run: async () => { try { onPasteBlock([t.cols[0], t.rows[0]], tsv(await navigator.clipboard.readText())); } catch { /* the browser said no: Ctrl+V still works */ } } },
+      { line: true },
+      { label: cellsN === 1 || t.cols.length === shown.length ? (many === 1 ? "Edit row…" : `Edit ${many} rows…`) : "Edit selection…", keys: "Ctrl+E", off: no("View only") || (many ? "" : "Nothing to edit here"),
+        run: () => (cellsN === 1 ? openRows(t.rows, everyCol) : openRows(t.rows, t.cols)) },
+      { label: "Add a row", off: canAdd ? "" : "Rows cannot be added here", run: () => addRow() },
+      { label: many > 1 ? `Duplicate ${many} rows` : "Duplicate row", off: canAdd ? (many ? "" : "Nothing to copy here") : "Rows cannot be added here",
+        run: () => rowsOf(t).filter((r) => !r.readOnly).forEach((r) => addRow(copyOf(r, all, valueOf))) },
+      { line: true },
+      { label: "Clear cells", keys: "Delete", off: no("This sheet is view only"), run: () => clear(t) },
+    ];
+  };
+
   return (
     <div className="gx-grid" onKeyDownCapture={keys}>
       <Toolbar label={label} search={search} onSearch={setSearch} filters={filters} sort={sort} all={all}
@@ -177,12 +204,13 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
         onEditSelection={editable && cells ? openEdit : null} selected={!pos ? "" : cells === 1 ? "row" : `${pos.rows.length} × ${pos.cols.length}`}
         groupable={groupable.map((k) => all.find((c) => c.key === k)).filter(Boolean)} groupBy={groupBy} onGroup={(k) => { setGroupBy(k); setFolded(new Set()); }}
         views={{ mine: prefs.views || [], shared: shared.list, canShare: shared.canSet, current, onOpen: openView, onSave: saveView, onRemove: removeView }}
-        actions={actions.map((a) => ({ ...a, run: () => a.run(grid) }))} />
+        actions={actions.map((a) => ({ ...a, run: () => a.run(grid) }))} onAddRow={canAdd ? () => addRow() : null} />
       <QuickBar groups={quick} on={quickOn} counts={qCounts} onChange={(n) => { setQuickOn(n); setCurrent(""); }} />
       <div className={`gx-grid-main ${side ? "with-side" : ""}`}>
       <div className="gx-grid-box" style={height ? { height } : undefined}>
         {failed ? <p className="gx-grid-msg">{failed}</p> : !engine ? <p className="gx-grid-msg muted">Opening…</p> : (
-          <engine.GridView columns={shown} count={lines.length} cellAt={cellAt} onCellClick={(c, r) => fold(r)} onOpenRow={editable ? openRow : undefined} rowHeight={prefs.dense ? 28 : 34} onEdits={onEdits} onPasteBlock={onPasteBlock}
+          <engine.GridView columns={shown} count={lines.length} cellAt={cellAt} onCellClick={(c, r) => fold(r)} onOpenRow={editable ? openRow : undefined}
+            onContext={(c, r, x, y) => { if (rowAt(r) || isHead(lines[r])) setCtx({ x, y, t: target(c, r) }); }} rowHeight={prefs.dense ? 28 : 34} onEdits={onEdits} onPasteBlock={onPasteBlock}
             onAppend={canAdd ? () => queue.store.addDraft() : undefined} freeze={prefs.freeze} api={api} readOnly={readOnly && !prefs.own.length}
             onHeaderMenu={(c, b) => setMenu({ c, at: { x: b.x, y: b.y + b.height } })} onRange={onRange} onSelect={setPicked}
             onResize={(key, w) => setPrefs({ widths: { ...prefs.widths, [key]: w } })} onMoved={(f, t) => setPrefs({ order: moved(shown, all, f, t) })} />)}
@@ -199,6 +227,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
       {editing ? <EditSelection items={editing.items} cols={editing.cols} get={valueOf} noun={noun} label={describe || labeller(shown, valueOf)}
         skipped={{ rows: editing.skippedRows, cols: editing.skippedCols }} onClose={() => setEditing(null)}
         onApply={(changes) => queue.editMany(changes.map((c) => ({ rowKey: keyOf(c.row), key: c.key, value: c.value })))} /> : null}
+      {ctx ? <ContextMenu at={ctx} items={menuItems(ctx.t)} onClose={() => setCtx(null)} /> : null}
       {ownAt ? <OwnColumn at={ownAt.at} start={ownAt.start} columns={columns} rows={store.rows} Parser={engine?.FormulaParser} onSave={saveOwn} onClose={() => setOwnAt(null)} /> : null}
     </div>
   );

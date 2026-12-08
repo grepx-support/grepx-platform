@@ -28,7 +28,7 @@ function Columns({ all, hidden, freeze, dense, onHidden, onFreeze, onDense, onRe
 }
 
 export function Toolbar({ label, search, onSearch, filters, sort, all, onFilter, onSort, canUndo, canRedo, onUndo, onRedo, prefs, onPrefs, onAddColumn, onEditSelection, selected = "",
-  groupable = [], groupBy = "", onGroup, views = null, actions = [] }) {
+  groupable = [], groupBy = "", onGroup, views = null, actions = [], onAddRow = null }) {
   const col = (k) => all.find((c) => c.key === k);
   return (
     <div className="gx-grid-bar">
@@ -51,6 +51,7 @@ export function Toolbar({ label, search, onSearch, filters, sort, all, onFilter,
       <button type="button" className="btn small" disabled={!canRedo} onClick={onRedo} title="Redo (Ctrl+Y)">Redo</button>
       <Columns all={all} hidden={prefs.hidden} freeze={prefs.freeze} dense={prefs.dense} onHidden={(hidden) => onPrefs({ hidden })} onFreeze={(freeze) => onPrefs({ freeze })} onDense={(dense) => onPrefs({ dense })}
         onReset={() => onPrefs({ widths: {}, order: [], hidden: [], freeze: 1 })} />
+      {onAddRow ? <button type="button" className="btn small" onClick={onAddRow} title="A new row at the bottom (right-click a row: Duplicate)">+ Row</button> : null}
       {onAddColumn ? <button type="button" className="btn small" onClick={onAddColumn}>+ Column</button> : null}
     </div>
   );

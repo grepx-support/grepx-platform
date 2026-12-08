@@ -9,11 +9,34 @@
 // undo) and is saved to its item like a typed cell. One row opens as a form (every field, label beside it). Esc / Cancel
 // leaves the grid as it was.
 import { useEffect, useMemo, useState } from "react";
-import { display } from "./cells.js";
+import { display, parseTime } from "./cells.js";
+import { suggest } from "./times.js";
+import { TimeList } from "./TimeList.jsx";
 import { ONE_BY_ONE, cellId, changesOf, draftOf, isBlock, pasteInto, setColumn } from "./selection.js";
 import { optLabel } from "./view.js";
 
-const INPUT = { date: "date", time: "time", number: "number", money: "number" };
+const INPUT = { date: "date", number: "number", money: "number" };
+
+/** A time typed the quick way - 930, 9.30, 9:30 pm - with the quarter hours offered as you type (24 hours shown). */
+export function TimeInput({ value, onChange, label, placeholder = "", onPaste }) {
+  const [open, setOpen] = useState(false), [at, setAt] = useState(0), [q, setQ] = useState(null);
+  const text = q ?? (value || "");
+  const list = suggest(q ?? "", value || "");
+  const done = (t) => { onChange(t); setQ(null); setOpen(false); };
+  const key = (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setAt((i) => Math.min(list.length - 1, i + 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setAt((i) => Math.max(0, i - 1)); }
+    else if (e.key === "Enter" && open) { e.preventDefault(); const t = list[at] || parseTime(text); if (t) done(t); }
+    else if (e.key === "Escape") { setQ(null); setOpen(false); }
+  };
+  return (
+    <span className="gx-timein">
+      <input aria-label={label} value={text} placeholder={placeholder || "e.g. 930"} inputMode="numeric" autoComplete="off" onPaste={onPaste}
+        onFocus={() => setOpen(true)} onKeyDown={key} onChange={(e) => { setQ(e.target.value); setAt(0); setOpen(true); }}
+        onBlur={() => { if (q !== null) { const t = parseTime(q); onChange(t || q); setQ(null); } setOpen(false); }} />
+      {open && list.length ? <TimeList q={q ?? ""} around={value || ""} at={at} onPick={done} onHover={setAt} /> : null}
+    </span>);
+}
 
 /** One input for a column's value (the value as stored: a list's value, a date as YYYY-MM-DD). */
 export function ValueInput({ col, value, onChange, label, placeholder = "", onPasteBlock }) {
@@ -26,6 +49,7 @@ export function ValueInput({ col, value, onChange, label, placeholder = "", onPa
         {(col.options || []).map((o) => <option key={String(o?.value ?? o)} value={String(o?.value ?? o)}>{optLabel(o)}</option>)}
       </select>);
   }
+  if (col.type === "time") return <TimeInput value={v} label={label} placeholder={placeholder} onChange={onChange} onPaste={paste} />;
   if (col.type === "long") return <textarea aria-label={label} rows={1} value={v} placeholder={placeholder} onPaste={paste} onChange={(e) => onChange(e.target.value)} />;
   return <input aria-label={label} onPaste={paste} type={INPUT[col.type] || "text"} step={col.type === "money" ? "0.01" : undefined} value={v} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
 }

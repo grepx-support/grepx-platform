@@ -90,3 +90,18 @@
 .gx-edit-form input, .gx-edit-form select, .gx-edit-form textarea { width: 100%; padding: 6px 8px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
 .gx-edit-form label.changed input, .gx-edit-form label.changed select, .gx-edit-form label.changed textarea { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
 .gx-edit-form label.bad input, .gx-edit-form label.bad select { border-color: var(--bad, #be123c); }
+/* the grid's right-click menu (grid/ContextMenu.jsx) */
+.gx-menu { position: fixed; z-index: 10002; display: flex; flex-direction: column; min-width: 240px; padding: 6px 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius, 8px); box-shadow: var(--shadow-lg, 0 8px 24px rgba(15, 23, 42, .18)); font-size: 13px; }
+.gx-menu button { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 7px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gx-menu button:hover, .gx-menu button:focus-visible { background: color-mix(in srgb, var(--primary) 10%, transparent); outline: none; }
+.gx-menu button[disabled] { color: var(--muted); opacity: .6; cursor: default; background: none; }
+.gx-menu kbd { font: inherit; font-size: 12px; color: var(--muted); }
+.gx-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+/* time picking (grid/timeCell.jsx, EditSelection TimeInput): type 930 or pick a quarter hour */
+.gx-times { list-style: none; margin: 0; padding: 4px 0; max-height: 260px; overflow: auto; }
+.gx-times li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 10px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.gx-times li.on, .gx-times li:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.gx-times small { color: var(--muted); }
+.gx-timepick { min-width: 180px; }
+.gx-timein { position: relative; display: block; }
+.gx-timein .gx-times { position: absolute; z-index: 3; left: 0; right: 0; top: calc(100% + 2px); background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
