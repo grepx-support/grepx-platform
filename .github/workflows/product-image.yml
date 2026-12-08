@@ -15,7 +15,7 @@ on:
       image: { description: "the image name, e.g. people", required: true, type: string }
       platform_ref: { type: string, default: main }
       services_ref: { type: string, default: main }
-      nexus_ref: { type: string, default: master }
+      nexus_ref: { type: string, default: main }
     secrets:
       REPOS_TOKEN: { required: true }
 
