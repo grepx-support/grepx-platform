@@ -11,7 +11,8 @@ import '../design/tokens.dart';
 import '../screens/login_screen.dart';
 import 'scope.dart';
 
-/// The shell: the product's tabs behind a floating frosted-glass tab bar. Tabs keep their place when you switch
+/// The shell: the product's tabs behind a floating frosted-glass tab bar on iPhone, Material 3's navigation bar on
+/// Android. Tabs keep their place when you switch
 /// (each stays alive), the icon springs when picked, and a staff-only product starts at sign-in.
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -32,12 +33,22 @@ class _ShellState extends State<Shell> {
         final tabs = scope.product.tabs(scope.api, scope.session).where((t) => t.visible(scope.session)).toList();
         if (tabs.isEmpty) return const LoginScreen(standalone: true);           // staff-only product: sign in first
         if (index >= tabs.length) index = 0;
+        final apple = context.apple;
         return Scaffold(
-          extendBody: true,
+          extendBody: apple,                                                    // iPhone: content runs under the glass bar
           body: IndexedStack(index: index, children: [for (final t in tabs) KeyedSubtree(key: ValueKey(t.label), child: Builder(builder: t.build))]),
           bottomNavigationBar: tabs.length < 2
               ? null
-              : GlassTabBar(
+              : !apple
+                  ? NavigationBar(                                              // Android: Material 3's bar
+                      selectedIndex: index,
+                      onDestinationSelected: (i) {
+                        if (i != index) HapticFeedback.selectionClick();
+                        setState(() => index = i);
+                      },
+                      destinations: [for (final t in tabs) NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.activeIcon ?? t.icon), label: t.label)],
+                    )
+                  : GlassTabBar(
                   index: index,
                   items: [for (final t in tabs) (t.icon, t.activeIcon ?? t.icon, t.label)],
                   onTap: (i) => setState(() => index = i),

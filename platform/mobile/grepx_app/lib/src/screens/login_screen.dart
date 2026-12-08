@@ -55,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
       extendBodyBehindAppBar: true,
       body: Container(
         decoration: BoxDecoration(
-          gradient: RadialGradient(center: const Alignment(0, -1.1), radius: 1.2, colors: [product.color.withValues(alpha: 0.30), SystemColors.background(Theme.of(context).brightness)]),
+          gradient: RadialGradient(center: const Alignment(0, -1.1), radius: 1.2, colors: [product.color.withValues(alpha: 0.30), context.background]),
         ),
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(24, 48, 24, 24), children: [

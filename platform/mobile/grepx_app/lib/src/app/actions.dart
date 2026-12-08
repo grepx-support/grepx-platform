@@ -69,7 +69,7 @@ class _Round extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 constraints: const BoxConstraints(minWidth: 18),
-                decoration: BoxDecoration(color: SystemColors.red, borderRadius: Corner.all(10), border: Border.all(color: SystemColors.background(Theme.of(context).brightness), width: 2)),
+                decoration: BoxDecoration(color: SystemColors.red, borderRadius: Corner.all(10), border: Border.all(color: context.background, width: 2)),
                 child: Text(badge > 9 ? '9+' : '$badge', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
               ),
             ),

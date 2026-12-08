@@ -104,7 +104,7 @@ class StatGrid extends StatelessWidget {
       ]);
 }
 
-/// The iOS sliding segmented control, with a haptic tick.
+/// A segmented control: Apple's sliding one on iPhone, Material's SegmentedButton on Android - with a haptic tick.
 class Segments<T extends Object> extends StatelessWidget {
   const Segments({super.key, required this.value, required this.options, required this.onChanged});
   final T value;
@@ -114,10 +114,20 @@ class Segments<T extends Object> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
-        child: CupertinoSlidingSegmentedControl<T>(
+        child: !context.apple
+            ? SegmentedButton<T>(
+                segments: [for (final e in options.entries) ButtonSegment<T>(value: e.key, label: Text(e.value, maxLines: 1, overflow: TextOverflow.ellipsis))],
+                selected: {value},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) {
+                  HapticFeedback.selectionClick();
+                  onChanged(s.first);
+                },
+              )
+            : CupertinoSlidingSegmentedControl<T>(
           groupValue: value,
           thumbColor: context.dark ? const Color(0xFF636366) : Colors.white,
-          backgroundColor: SystemColors.raised(Theme.of(context).brightness),
+          backgroundColor: context.raised,
           children: {for (final e in options.entries) e.key: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(e.value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)))},
           onValueChanged: (v) {
             if (v == null) return;

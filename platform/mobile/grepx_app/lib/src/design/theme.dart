@@ -3,14 +3,40 @@
 // Unauthorised copying, use, modification or distribution is strictly prohibited.
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// The app's theme from one brand colour: iOS-style grouped backgrounds, large bold titles, rounded cards,
-/// soft fills instead of borders, iOS page transitions (swipe back) on Android too, and a matching dark mode.
+/// The app's theme from one brand colour, in each phone's own look (light and dark):
+///  - iPhone: grouped backgrounds, large bold titles, rounded cards, soft fills instead of borders, no ink ripples,
+///    swipe-back page transitions (_apple);
+///  - Android: Material 3 - tonal surfaces from the brand colour, ripples, the system's page transitions and back
+///    gesture, a navigation bar, Roboto at Material's sizes (_material).
 abstract final class AppTheme {
-  static ThemeData build(Color brand, Brightness brightness) {
+  static ThemeData build(Color brand, Brightness brightness, {TargetPlatform? platform}) {
+    final p = platform ?? defaultTargetPlatform;
+    return (isApple(p) ? _apple(brand, brightness) : _material(brand, brightness)).copyWith(platform: p);
+  }
+
+  static ThemeData _material(Color brand, Brightness brightness) {
+    final scheme = ColorScheme.fromSeed(seedColor: brand, brightness: brightness);
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
+    return base.copyWith(
+      scaffoldBackgroundColor: scheme.surface,
+      appBarTheme: AppBarTheme(backgroundColor: scheme.surface, surfaceTintColor: Colors.transparent, centerTitle: false),
+      cardTheme: CardThemeData(color: scheme.surfaceContainerLow, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: Corner.all(12))),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(64, 48))),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48))),
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: scheme.surfaceContainerHighest, border: const OutlineInputBorder()),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: scheme.surfaceContainerLow, showDragHandle: true),
+      navigationBarTheme: NavigationBarThemeData(backgroundColor: scheme.surfaceContainer, indicatorColor: scheme.secondaryContainer),
+    );
+  }
+
+  static ThemeData _apple(Color brand, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(seedColor: brand, brightness: brightness).copyWith(
       primary: brand,
       surface: SystemColors.card(brightness),
