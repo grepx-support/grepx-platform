@@ -83,7 +83,7 @@ const rawOf = (cell) => (cell.kind === GridCellKind.Custom ? cell.data.value : c
 /** Props: columns (shown), count, cellAt(c, r), onEdits([{col, row, raw}]), onAppend?, onHeaderMenu(c, bounds), onResize(key, w),
  * onPasteBlock([c, r], lines), onMoved(from, to), freeze, onRange(range | null), onSelect?({ranges, rows, columns}) - every block,
  * whole row and whole column selected (for Edit selection), onOpenRow?(r) - a row number double-clicked (the whole row in
- * the edit panel), onContext?(c, r, x, y) - a right-click (the grid's menu), api (ref: {go(c, r)}), readOnly. Row numbers are
+ * the edit panel; also a double-click or Enter on a read-only cell), onContext?(c, r, x, y) - a right-click (the grid's menu), api (ref: {go(c, r)}), readOnly. Row numbers are
  * clickable: click selects the row, Shift / Ctrl add more; Shift+Space selects the row, then Shift+Up / Down grows it, like
  * Excel. Ctrl+D / Ctrl+R fill down / right; Ctrl+C / X / V copy, cut, paste; Ctrl adds blocks. */
 export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppend, onHeaderMenu, onResize, onMoved, freeze = 1, onRange, onSelect, onCellClick, onOpenRow, onContext, rowHeight = 34, api, readOnly }) {
@@ -106,7 +106,8 @@ export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppe
   };
   useEffect(() => { once(); setTheme(themeOf(box.current)); }, []);
   useEffect(() => {
-    if (api) api.current = { go: (c, r) => { grid.current?.scrollTo(c, r, "both", 0, 0, { vAlign: "center" }); setSel({ current: { cell: [c, r], range: { x: c, y: r, width: 1, height: 1 }, rangeStack: [] }, columns: CompactSelection.empty(), rows: CompactSelection.empty() }); } };
+    if (api) api.current = { clear: () => { const none = { columns: CompactSelection.empty(), rows: CompactSelection.empty() }; anchor.current = null; setSel(none); onRange(null); onSelect?.(picked(none)); },
+      go: (c, r) => { grid.current?.scrollTo(c, r, "both", 0, 0, { vAlign: "center" }); setSel({ current: { cell: [c, r], range: { x: c, y: r, width: 1, height: 1 }, rangeStack: [] }, columns: CompactSelection.empty(), rows: CompactSelection.empty() }); } };
   }, [api]);
   const gridColumns = useMemo(() => columns.map((c) => ({ title: c.head, id: c.key, width: c.width || 120, hasMenu: true,
     icon: c.own ? (c.formula ? "headerMath" : "headerString") : undefined,
@@ -122,6 +123,10 @@ export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppe
     } : undefined}>
       {theme ? (
         <DataEditor ref={grid} theme={theme} columns={gridColumns} rows={count} getCellContent={([c, r]) => cellAt(c, r)}
+          onCellActivated={onOpenRow ? ([c, r], how) => {                                     // a double-click (or Enter) on a grey cell: nothing to type there, so the whole row
+            if (how?.inputType === "pointer" && how.pointerActivation !== "double-click") return;
+            if (cellAt(c, r)?.readonly) onOpenRow(r);
+          } : undefined}
           onCellsEdited={readOnly ? undefined : (items) => { onEdits(items.map(({ location: [c, r], value }) => ({ col: c, row: r, raw: rawOf(value) }))); return true; }}
           getCellsForSelection onPaste={readOnly ? false : (target, values) => { onPasteBlock(target, values); return false; }} fillHandle={!readOnly} rowMarkers={{ kind: "clickable-number", width: MARKER }} rowSelectionMode="multi" freezeColumns={Math.min(freeze, columns.length)}
           smoothScrollX smoothScrollY width="100%" height="100%" rowHeight={rowHeight} headerHeight={38} onCellClicked={onCellClick ? ([c, r]) => onCellClick(c, r) : undefined} customRenderers={RENDERERS}

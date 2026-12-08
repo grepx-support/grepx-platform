@@ -119,3 +119,17 @@
 .wb-changes { margin: 2px 0 6px 18px; font-size: 13px; }
 .wb-changes s { color: var(--muted); }
 .wb-decide { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+
+/* one row's form (EditSelection): its id and number first, read-only fields as text */
+.gx-edit-one { display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.gx-edit-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; margin: 0; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card-2, var(--bg)); font-size: 13px; }
+.gx-edit-facts > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; }
+.gx-edit-facts dt { color: var(--muted); }
+.gx-edit-facts dd { margin: 0; overflow-wrap: anywhere; }
+.gx-edit-facts > div.key dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.gx-edit-form label.ro output { display: block; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); min-height: 1.4em; }
+
+/* rows picked together and what can be done to them all (SelectionBar) */
+.gx-sel-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; margin: 4px 0; border: 1px solid var(--line, #e5e7eb);
+  border-left: 3px solid var(--primary, #2563eb); border-radius: 6px; background: color-mix(in srgb, var(--primary, #2563eb) 5%, var(--card, #fff)); font-size: 13px; }

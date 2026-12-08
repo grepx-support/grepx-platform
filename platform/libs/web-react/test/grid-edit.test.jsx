@@ -125,3 +125,53 @@ describe("one row, and pasting from Excel", () => {
     expect(screen.getByLabelText("Driver").tagName).toBe("SELECT");
   });
 });
+
+describe("one row in full, and rows picked together", () => {
+  const open = async (props = {}) => {
+    const grid = {};
+    const onSave = vi.fn(async (row, key, value) => ({ ...row, [key]: value }));
+    const out = render(createElement(DataGrid, { columns: COLS, rows: ROWS, onSave, label: `Full ${Math.random()}`, noun: "jobs", describe: (r) => r.no, ...props,
+      load: async () => ({ cellOf: (col, value, o = {}) => ({ value, ...o }), GridView: (p) => { grid.p = p; return null; }, FormulaParser: class {} }) }));
+    await act(async () => {});
+    return { grid, onSave, ...out };
+  };
+
+  it("a row's form shows its keys first (about), then every column - the read-only ones as text", async () => {
+    const about = vi.fn(async (r) => [{ label: "Passenger", value: "Mr Lee" }, { label: "Job ID", value: `id-${r.id}`, key: true }]);
+    const { grid } = await open({ about });
+    await act(async () => { grid.p.onOpenRow(1); });
+    expect(about).toHaveBeenCalledWith(ROWS[1]);
+    const terms = [...document.querySelectorAll(".gx-edit-facts dt")].map((d) => d.textContent);
+    expect(terms).toEqual(["Job ID", "Passenger"]);                                         // the key first, whatever order it came in
+    expect(screen.getByText("id-b").closest("div").className).toBe("key");
+    expect(screen.getByLabelText("Job").tagName).toBe("OUTPUT");                            // read-only column: shown, not editable
+    expect(screen.getByLabelText("Job").textContent).toBe("J-2");
+    expect([...document.querySelectorAll(".gx-edit-form label > span")].map((s) => s.textContent)).toEqual(["Job", "Driver", "Sales Amt", "Date"]);
+    expect(screen.queryByText(/Left out/)).toBeNull();
+  });
+
+  it("rows picked by their numbers get a bar: Edit them all and the page's own actions, also on the right-click menu", async () => {
+    const cancel = vi.fn(), openOne = vi.fn();
+    const rowActions = [{ label: (rows) => `Cancel ${rows.length}`, danger: true, run: cancel }, { label: "Open", single: true, run: openOne },
+      { label: "Bill", off: (rows) => (rows.some((r) => !r.amt) ? "Needs a price" : ""), run: vi.fn() }];
+    const { grid } = await open({ rowActions });
+    await act(async () => { grid.p.onSelect({ ranges: [], rows: [0, 1, 2], columns: [] }); });
+    expect(screen.getByRole("toolbar").getAttribute("aria-label")).toBe("3 jobs selected");
+    expect(screen.queryByText("Open")).toBeNull();                                          // single: not for many
+    fireEvent.click(screen.getByText("Cancel 2"));                                          // the leave line is not a job to act on
+    expect(cancel.mock.calls[0][0].map((r) => r.id)).toEqual(["a", "b"]);
+    expect(screen.getByText("Bill").disabled).toBe(false);
+    fireEvent.click(screen.getByText("Edit 3 jobs…"));
+    expect(screen.getByText("Edit 2 jobs × 3 columns")).toBeTruthy();
+    fireEvent.click(screen.getByText("Cancel"));
+    await act(async () => { grid.p.onSelect({ ranges: [{ x: 1, y: 3, width: 1, height: 1 }], rows: [], columns: [] }); });
+    expect(screen.queryByRole("toolbar")).toBeNull();                                       // one cell: no bar
+    await act(async () => { grid.p.onContext(1, 3, 10, 10); });
+    expect(screen.getByRole("menuitem", { name: "Bill" }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Open" }));
+    expect(openOne.mock.calls[0][0].map((r) => r.id)).toEqual(["c"]);
+    await act(async () => { grid.p.onOpenRow(0); });
+    expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();                    // a single-row action at the foot of its form
+  });
+});
+
