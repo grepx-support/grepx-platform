@@ -3,9 +3,12 @@
 # Unauthorised copying, use, modification or distribution is strictly prohibited.
 
 """Broadcasts, delivery log, automatic-message settings."""
+from datetime import date, timedelta
+
 import grepx_contracts as gc
 from fastapi import APIRouter, Depends
 
+from grepx_bff.audit_trail import since
 from grepx_bff.security import Principal, admin, gateway, require
 from grepx_bff.views import clean
 
@@ -19,8 +22,17 @@ def broadcast(body: dict, user: Principal = Depends(require("notify")), gw=Depen
 
 @router.get("/log")
 def log(limit: int = 200, user: Principal = Depends(require("view_log")), gw=Depends(gateway)):
-    rows = sorted(gw.read.rows(gc.notification.NOTIFICATIONS), key=lambda n: n.get("occurred_at", ""), reverse=True)[:limit]
+    rows = sorted(_recent(gw, limit), key=lambda n: n.get("occurred_at", ""), reverse=True)[:limit]
     return [{**{k: n.get(k) for k in ("template", "channel", "recipient", "delivery", "error", "subject", "occurred_at")}, "status": n.get("status")} for n in rows]
+
+
+def _recent(gw, limit: int) -> list[dict]:
+    """The last week of messages, or the last quarter, and only then everything: the log never reads years to show 200."""
+    for days in (7, 90):
+        rows = gw.read.rows(gc.notification.NOTIFICATIONS, since((date.today() - timedelta(days=days)).isoformat()))
+        if len(rows) >= limit:
+            return rows
+    return gw.read.rows(gc.notification.NOTIFICATIONS)
 
 
 @router.get("/automatic")

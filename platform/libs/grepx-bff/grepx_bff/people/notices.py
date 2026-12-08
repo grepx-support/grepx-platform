@@ -77,7 +77,7 @@ def overview(k: Business = Depends(writer)):
     return {"departments": sorted({e["department"] for e in staff if e.get("department")}),
             "sites": [{"id": i, "name": n} for i, n in sites.items() if any(e.get("home_site") == i for e in staff)],
             "people": [{"id": e.get("employee_id") or e.get("_key"), "name": e.get("name", ""), "department": e.get("department", ""), "site": e.get("home_site", "")} for e in staff],
-            "sent": history(k.rows(gc.notification.NOTIFICATIONS))}
+            "sent": history(k.rows(gc.notification.NOTIFICATIONS, template="broadcast"))}
 
 
 @router.post("")

@@ -65,7 +65,7 @@ def admin_saga(cfg: Any, name: str, email: str, phone: str, password_enc: str, e
 
 def has_admin(gw) -> bool:
     admin = Roles.of(gw.cfg).admin
-    return any(r.get("role") == admin for r in gw.rows(gc.access.USER_ACCESS))
+    return bool(gw.rows(gc.access.USER_ACCESS, role=admin))
 
 
 def clean(body: dict) -> dict:

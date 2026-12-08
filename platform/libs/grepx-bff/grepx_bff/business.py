@@ -57,6 +57,20 @@ class Business:
         row = self.gw.one(table, key)
         return row if row and row.get("tenant_id") == self.tenant else None
 
+    def members(self) -> list[tuple[dict, dict]]:
+        """This business's people who can sign in, each with their access row: one read of this business's people and
+        one of its access rows - not every user of every business. Access rows written before they carried tenant_id
+        are looked up by key."""
+        access = {a["_key"]: a for a in self.rows(gc.access.USER_ACCESS)}
+        found = ((p, access.get(p["_key"]) or self.gw.one(gc.access.USER_ACCESS, p["_key"])) for p in self.rows(gc.people.PEOPLE))
+        return [(p, a) for p, a in found if a]
+
+    def users(self) -> list[dict]:
+        """The business's sign-in users as Setup shows them: who, their staff role and what they may do."""
+        return [{"id": p["_key"], "name": p.get("name", ""), "email": p.get("email", ""), "phone": p.get("phone", ""),
+                 "photo_id": p.get("photo_id", ""), "staff_role_id": a.get("staff_role_id", ""), "perms": a.get("effective") or []}
+                for p, a in self.members()]
+
     def location(self, key: str) -> dict:
         row = self.one(gc.business.LOCATIONS, key)
         if row is None:
