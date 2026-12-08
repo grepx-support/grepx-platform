@@ -6,6 +6,7 @@
 # Manage ALL services from here (inside a service folder, its own run.sh manages just that one).
 #   scripts/run.sh start   [all|name]      scripts/run.sh stop [all|name]      scripts/run.sh restart [all|name]
 #   scripts/run.sh status  [name]          UP / DOWN / STALE, counters, last error (heartbeats via Nexus)
+#   scripts/run.sh watchdog               restart any service that died (cron: */2 * * * *); keeps away after a deliberate stop
 #   scripts/run.sh logs    [name|errors|TRACE_ID]
 #   scripts/run.sh trace   TRACE_ID        one request across every service
 #   scripts/run.sh monitor [down]          Prometheus + Loki + Grafana -> http://<server>:GRAFANA_PORT (default 3000)

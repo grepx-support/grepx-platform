@@ -89,13 +89,25 @@ def with_dbview(action: str, target: str) -> int | None:
 
 
 def start_all(target: str) -> None:
+    import service_watch as watchdog
     start(target)
     with_dbview("start", target)
+    if target == "all":
+        watchdog.started()                       # the watchdog looks after them again
 
 
 def stop_all(target: str) -> None:
+    import service_watch as watchdog
+    if target == "all":
+        watchdog.stopped_on_purpose()            # stopped on purpose: the watchdog keeps away until the next start
     with_dbview("stop", target)
     stop(target)
+
+
+def watch(_args) -> int:
+    import service_watch as watchdog
+    from processes import pid_of
+    return watchdog.run(pid_of, start)
 
 
 def restart(target: str) -> None:
@@ -117,6 +129,7 @@ COMMANDS = {
     "stop": lambda a: stop_all(a[0] if a else "all"),
     "restart": lambda a: restart(a[0] if a else "all"),
     "status": lambda a: status_all(a[0] if a else ""),
+    "watchdog": watch,
     "dbview": lambda a: __import__("dbview").main(a),
     "apk": lambda a: tool("mobile.py", *a),
     "demo": demo,
