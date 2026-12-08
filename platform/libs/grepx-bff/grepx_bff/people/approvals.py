@@ -62,9 +62,9 @@ def may_decide(k: Business, row: dict) -> bool:
 @router.get("")
 def inbox(k: Business = Depends(anyone)):
     """{waiting: [...] I may decide, oldest first; asked: my last 20, newest first}."""
-    rows = k.rows(gc.approval.APPROVALS)
-    waiting = sorted((r for r in rows if r.get("state") == "pending" and may_decide(k, r)), key=lambda r: r.get("at", ""))
-    asked = sorted((r for r in rows if r.get("by") == k.user.user_id), key=lambda r: r.get("at", ""), reverse=True)[:20]
+    # two narrow reads, not every approval ever: what still waits, and what I asked
+    waiting = sorted((r for r in k.rows(gc.approval.APPROVALS, state="pending") if may_decide(k, r)), key=lambda r: r.get("at", ""))
+    asked = sorted(k.rows(gc.approval.APPROVALS, by=k.user.user_id), key=lambda r: r.get("at", ""), reverse=True)[:20]
     return {"waiting": [shown(r) for r in waiting], "asked": [shown(r) for r in asked]}
 
 

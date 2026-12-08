@@ -34,9 +34,10 @@ def _month(value: str) -> str:
 
 def _facts(k: Business, month: str) -> tuple[list, list, list]:
     first, last = f"{month}-01", M.days_of(month)[-1]
-    clocks = [c for c in k.rows(gc.roster.ATTENDANCE) if c.get("date", "").startswith(month)]
-    leaves = [l for l in k.rows(gc.leave.LEAVES) if l.get("first", "") <= last and first <= l.get("last", "")]
-    shifts = [s for s in k.rows(gc.roster.SHIFTS) if s.get("date", "").startswith(month)]
+    in_month = f"date >= '{first}' AND date <= '{last}'"            # read in the database: one month, not every day ever
+    clocks = [c for c in k.rows(gc.roster.ATTENDANCE, in_month) if c.get("date", "").startswith(month)]
+    leaves = [l for l in k.rows(gc.leave.LEAVES, f"first <= '{last}'") if l.get("first", "") <= last and first <= l.get("last", "")]
+    shifts = [s for s in k.rows(gc.roster.SHIFTS, in_month) if s.get("date", "").startswith(month)]
     return clocks, leaves, shifts
 
 

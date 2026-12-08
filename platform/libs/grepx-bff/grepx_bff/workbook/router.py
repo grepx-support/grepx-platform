@@ -86,7 +86,8 @@ def _states(k, recs: list[dict]) -> list[dict]:
     waiting = {r.get("approval_id") for r in recs if r.get("state") == "waiting" and r.get("approval_id")}
     if not waiting:
         return recs
-    decided = {a.get("approval_id") or a.get("_key"): a.get("state") for a in k.rows(gc.approval.APPROVALS) if (a.get("approval_id") or a.get("_key")) in waiting}
+    decided = {a.get("approval_id") or a.get("_key"): a.get("state") for a in k.rows(gc.approval.APPROVALS, kind=KIND)
+               if (a.get("approval_id") or a.get("_key")) in waiting}
     return [r | {"state": decided[r["approval_id"]]} if decided.get(r.get("approval_id")) in ("rejected", "withdrawn") else r for r in recs]
 
 
