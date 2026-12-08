@@ -151,7 +151,7 @@ def build(book: Book, dep=None) -> APIRouter:
         rec = store.get(str(approval.get("ref") or ""))
         if not rec or rec.get("state") != "waiting":
             return
-        result = apply(book, k, rec["diffs"])
+        result = apply(book, book.adapt(k) if book.adapt else k, rec["diffs"])
         store.save(rec | {"state": "applied", "result": result, "applied_at": _now(), "approved_by": approval.get("decided_by_name") or k.name})
         log.info("workbook import %s applied: %d done, %d failed, %d skipped", rec["import_id"], len(result["done"]), len(result["failed"]), len(result["skipped"]))
 

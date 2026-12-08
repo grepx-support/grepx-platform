@@ -76,6 +76,7 @@ class Book:
     approve_perms: tuple[str, ...] = ("manage_business",)
     export_perms: tuple[str, ...] = ()              # beyond each sheet's own: who may export at all (none: anyone with a sheet)
     keep_exports: int = 14
+    adapt: Optional[Callable[[Any], Any]] = None      # the shared user -> the product's own (e.g. Shop) when applying an approval
     extra: dict = field(default_factory=dict)
 
     def mine(self, k) -> list[Sheet]:
