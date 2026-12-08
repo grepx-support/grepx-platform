@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import logging
 import secrets
 from datetime import datetime, timezone
@@ -67,7 +68,7 @@ def snapshot(book: Book, k, by: str = "", changes: bool = False) -> tuple[str, b
     data = xl.build(book.product, taken, when, by or str(k.name or ""), since=since.get("_at", "") if since else "")
     k.gw.storage.put(shelf._key("marks.json"), json.dumps(marks_of(every, last) | {"_at": when}).encode(), "application/json")
     kind = "changes" if since else "all"
-    name = f"{book.product}-{at[:10]}-{at[11:13]}{at[14:16]}{at[17:19]}-{kind}.xlsx"
+    name = f"{re.sub(r'[^A-Za-z0-9]+', '-', book.product).strip('-')}-{at[:10]}-{at[11:13]}{at[14:16]}{at[17:19]}-{kind}.xlsx"
     shelf.put(name, data, {"at": at, "by_name": by or k.name, "size": len(data), "kind": kind, "rows": sum(len(r) for _, r in taken)},
               book.keep_exports, XLSX)
     return name, data
