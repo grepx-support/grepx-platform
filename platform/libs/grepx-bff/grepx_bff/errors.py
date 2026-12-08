@@ -12,7 +12,7 @@ COPY = {   # reason codes of the common services; each product registers its own
     "INVALID_NAME": "Please enter a full name (letters only).", "INVALID_EMAIL": "Enter a valid email address.",
     "INVALID_PHONE": "Enter a valid phone number.", "NOT_ALLOWED": "You can't change this task.",
     "SELF_DEMOTION": "You can't demote yourself.", "LAST_ADMIN": "Keep at least one admin.", "NOT_AN_IMAGE": "That file isn't an image.",
-    "TOO_LARGE": "Images must be under 15 MB.", "UNKNOWN_PLACEHOLDER": "Only the listed {placeholders} can be used.",
+    "TOO_LARGE": "Images must be under 15 MB.", "REQUEST_TOO_LARGE": "The request is too large.", "UNKNOWN_PLACEHOLDER": "Only the listed {placeholders} can be used.",
     "MISSING_FIELD": "Some required details are missing.",
     "READ_ONLY_SUPPORT": "You are viewing as platform support (read only) - nothing can be changed.",
     "INVALID_TIMEZONE": "Pick a time zone from the list (e.g. Asia/Kolkata).", "INVALID_CURRENCY": "Pick a currency from the list (e.g. INR).",

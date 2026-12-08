@@ -27,6 +27,11 @@ PUBLIC_WINDOW = 60                                     # Phase Z: calls to publi
 log = logging.getLogger("grepx.edge")
 
 
+def one_line(value, most: int) -> str:
+    """Text from outside, safe in a log line: control characters (newlines included) cannot forge another line."""
+    return "".join(c if c.isprintable() else " " for c in str(value or ""))[:most]
+
+
 def _who(request: Request) -> str:
     return request.client.host if request.client else "unknown"     # uvicorn resolves forwarded headers from FORWARDED_ALLOW_IPS only
 
@@ -54,8 +59,8 @@ def _mount_reports(app, reports: RateWindow) -> None:
             report = (json.loads(body or b"{}") or {}).get("csp-report") or {}
         except ValueError:
             return Response(status_code=400)
-        log.warning("csp %s blocked=%s page=%s", str(report.get("violated-directive", ""))[:80],
-                    str(report.get("blocked-uri", ""))[:200], str(report.get("document-uri", ""))[:200])
+        log.warning("csp %s blocked=%s page=%s", one_line(report.get("violated-directive"), 80),
+                    one_line(report.get("blocked-uri"), 200), one_line(report.get("document-uri"), 200))
         return Response(status_code=204)
 
 
@@ -79,7 +84,7 @@ def harden(app, gw=None, options: EdgeOptions | None = None) -> None:
             public_hits.add(who)
         if request.method in ("POST", "PUT", "PATCH") and request.url.path.startswith(PUBLIC) and request.url.path != REPORT_PATH \
            and not _small(request, PUBLIC_BYTES):
-            return _refuse(413, "TOO_LARGE")
+            return _refuse(413, "REQUEST_TOO_LARGE")
         response = await call_next(request)
         if counted and response.status_code in FAILED:
             failures.fail(who)
