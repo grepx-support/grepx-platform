@@ -11,7 +11,7 @@ import { esc, html, raw } from "../core/dom.js";
 import { Emitter } from "../core/emitter.js";
 import { MemoryStore } from "../core/local-store.js";
 import { code128Svg, code128Values } from "../ui/barcode.js";
-import { DashboardLayout } from "../dashboard/layout.js";
+import { DashboardLayout, companyOf, companyStart, companyWidgets, withOff } from "../dashboard/layout.js";
 import { WidgetRegistry } from "../dashboard/widget-registry.js";
 import { linear, niceCeil, niceMax, short, ticks } from "../charts/scale.js";
 
@@ -136,4 +136,18 @@ test("theme: palettes the product offers, brand colours only while brand is chos
   assert.deepEqual([root.dataset.theme, root.dataset.palette], ["light", "ocean"]);
   theme.configure({ palettes: ["route"], palette: "route" });          // a product without ocean falls back to its default
   assert.equal(theme.palette(), "route");
+});
+
+test("a company layout: widgets removed for everyone are gone, people start from its arrangement", () => {
+  const widgets = [{ id: "a" }, { id: "b", size: "m" }, { id: "c" }];
+  const company = { order: ["c", "a"], sizes: { c: "l" }, hidden: ["a"], off: ["b"] };
+  const defs = companyWidgets(widgets, company);
+  assert.deepEqual(defs.map((w) => w.id), ["a", "c"]);
+  const l = new DashboardLayout(defs, companyStart(company));
+  assert.deepEqual([l.visible(), l.hiddenIds(), l.size("c")], [["c"], ["a"], "l"]);
+  assert.equal(companyStart(null), null);
+  assert.deepEqual(companyWidgets(widgets, null).length, 3);
+  assert.deepEqual(companyOf(l, ["b"]), { order: ["c", "a"], sizes: { a: "s", c: "l" }, hidden: ["a"], off: ["b"] });
+  assert.deepEqual(withOff(company, ["b", "a", "a"]), { ...company, off: ["b", "a"] });
+  assert.deepEqual(withOff(null, ["x"]), { order: [], sizes: {}, hidden: [], off: ["x"] });
 });
