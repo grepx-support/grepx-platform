@@ -51,11 +51,15 @@ function themeOf(el) {
 const READ_ONLY = { bgCell: "rgba(100, 116, 139, 0.06)" };
 const MARK = { bad: { bgCell: "rgba(220, 38, 38, 0.12)" }, needs: { bgCell: "rgba(234, 88, 12, 0.12)" }, saving: { bgCell: "rgba(234, 179, 8, 0.12)" } };   // light and dark alike
 const RIGHT = new Set(["money", "number"]);
+const TONE = { warn: { bgCell: "rgba(234, 179, 8, 0.10)" }, bad: { bgCell: "rgba(220, 38, 38, 0.08)" }, good: { bgCell: "rgba(22, 163, 74, 0.07)" },
+  muted: { textDark: "rgba(100, 116, 139, 0.95)" } };                                           // a row's tint (rowTone), light and dark alike
+const HEAD = { bgCell: "rgba(100, 116, 139, 0.12)", baseFontStyle: "600 13px" };                 // a group's heading line
 
 /** Our column + value + state -> the engine's cell. Every type but lists is text: typing, paste and fill go through cells.js. */
-export function cellOf(col, value, { readOnly, mark } = {}) {
+export function cellOf(col, value, { readOnly, mark, tone, head } = {}) {
+  if (head) return { kind: GridCellKind.Text, data: String(value), displayData: String(value), allowOverlay: false, readonly: true, themeOverride: HEAD, cursor: "pointer" };
   const shown = display(col, value);
-  const themeOverride = MARK[mark] || (readOnly ? READ_ONLY : undefined);
+  const themeOverride = MARK[mark] || (tone && TONE[tone] ? { ...(readOnly ? READ_ONLY : {}), ...TONE[tone] } : readOnly ? READ_ONLY : undefined);
   if (col.type === "select" && !readOnly) return selectCell(value, shown, col.options || [], { themeOverride });
   return { kind: GridCellKind.Text, data: shown, displayData: shown, allowOverlay: !readOnly, readonly: !!readOnly,
     contentAlign: RIGHT.has(col.type) || (col.numeric && typeof value === "number") ? "right" : undefined, themeOverride };
@@ -64,12 +68,18 @@ export function cellOf(col, value, { readOnly, mark } = {}) {
 /** Glide's selection -> plain lists: every block (Ctrl adds blocks), whole rows (row numbers), whole columns. */
 export const picked = (s) => ({ ranges: [s.current?.range, ...(s.current?.rangeStack || [])].filter(Boolean), rows: s.rows?.toArray?.() || [], columns: s.columns?.toArray?.() || [] });
 
+export const MARKER = 46;                              // the row numbers' width: a double-click there opens the row
+
+/** A double-click on a row number -> that row (else -1). x, y: inside the grid; top: the first row's y; scrolled: rows above. */
+export const markerRow = (x, y, { top, height, first }) => (x >= 0 && x < MARKER && y >= top ? first + Math.floor((y - top) / height) : -1);
+
 const rawOf = (cell) => (cell.kind === GridCellKind.Custom ? cell.data.value : cell.data);
 
 /** Props: columns (shown), count, cellAt(c, r), onEdits([{col, row, raw}]), onAppend?, onHeaderMenu(c, bounds), onResize(key, w),
  * onPasteBlock([c, r], lines), onMoved(from, to), freeze, onRange(range | null), onSelect?({ranges, rows, columns}) - every block,
- * whole row and whole column selected (for Edit selection), api (ref: {go(c, r)}), readOnly. */
-export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppend, onHeaderMenu, onResize, onMoved, freeze = 1, onRange, onSelect, api, readOnly }) {
+ * whole row and whole column selected (for Edit selection), onOpenRow?(r) - a row number double-clicked (the whole row in
+ * the edit panel), api (ref: {go(c, r)}), readOnly. Row numbers are clickable: click selects the row, Shift / Ctrl add more. */
+export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppend, onHeaderMenu, onResize, onMoved, freeze = 1, onRange, onSelect, onCellClick, onOpenRow, rowHeight = 34, api, readOnly }) {
   const box = useRef(null), grid = useRef(null);
   const [theme, setTheme] = useState(null);
   const [sel, setSel] = useState({ columns: CompactSelection.empty(), rows: CompactSelection.empty() });
@@ -81,12 +91,17 @@ export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppe
     icon: c.own ? (c.formula ? "headerMath" : "headerString") : undefined,
     themeOverride: undefined })), [columns]);
   return (
-    <div ref={box} className="gx-grid-engine">
+    <div ref={box} className="gx-grid-engine" onDoubleClick={onOpenRow ? (e) => {
+      const b = box.current.getBoundingClientRect(), first = grid.current?.getBounds?.(0, 0);
+      const row0 = sel.rows?.first?.();                                                    // the click just selected it
+      if (e.clientX - b.left < MARKER && row0 !== undefined) onOpenRow(row0);
+      else if (first && e.clientX - b.left < MARKER) onOpenRow(markerRow(e.clientX - b.left, e.clientY, { top: first.y, height: rowHeight, first: 0 }));
+    } : undefined}>
       {theme ? (
         <DataEditor ref={grid} theme={theme} columns={gridColumns} rows={count} getCellContent={([c, r]) => cellAt(c, r)}
           onCellsEdited={readOnly ? undefined : (items) => { onEdits(items.map(({ location: [c, r], value }) => ({ col: c, row: r, raw: rawOf(value) }))); return true; }}
-          getCellsForSelection onPaste={readOnly ? false : (target, values) => { onPasteBlock(target, values); return false; }} fillHandle={!readOnly} rowMarkers="number" freezeColumns={Math.min(freeze, columns.length)}
-          smoothScrollX smoothScrollY width="100%" height="100%" rowHeight={34} headerHeight={38} customRenderers={[selectRenderer]}
+          getCellsForSelection onPaste={readOnly ? false : (target, values) => { onPasteBlock(target, values); return false; }} fillHandle={!readOnly} rowMarkers={{ kind: "clickable-number", width: MARKER }} rowSelectionMode="multi" freezeColumns={Math.min(freeze, columns.length)}
+          smoothScrollX smoothScrollY width="100%" height="100%" rowHeight={rowHeight} headerHeight={38} onCellClicked={onCellClick ? ([c, r]) => onCellClick(c, r) : undefined} customRenderers={[selectRenderer]}
           onHeaderMenuClick={(c, bounds) => onHeaderMenu(c, bounds)} onColumnResize={(col, w) => onResize(col.id, Math.round(w))}
           onColumnMoved={(from, to) => onMoved(from, to)} gridSelection={sel}
           onGridSelectionChange={(s) => { setSel(s); onRange(s.current?.range || null); onSelect?.(picked(s)); }}

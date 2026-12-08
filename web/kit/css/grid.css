@@ -63,3 +63,30 @@
 .gx-edit-errors { margin: 0; color: var(--bad, #be123c); font-size: 13px; }
 /* a panel beside the grid (DataGrid side=) */
 .gx-grid-main.with-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+/* quick filter chips with counts (grid/QuickBar.jsx), group by, views */
+.gx-quick { display: flex; flex-direction: column; gap: 4px; }
+.gx-quick-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gx-quick-label { flex: none; width: 64px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.gx-quick-chips { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.gx-quick-row.many .gx-quick-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.gx-qchip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; min-height: 28px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.gx-qchip b { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gx-qchip:hover { border-color: var(--primary); }
+.gx-qchip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.gx-qchip.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
+.gx-qchip.on b { color: var(--primary); }
+.gx-qchip.warn:not(.on) b { color: var(--warn, #b45309); } .gx-qchip.bad:not(.on) b { color: var(--bad, #be123c); }
+.gx-qchip.zero { opacity: .55; }
+.gx-group { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.gx-group select { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; }
+.gx-views { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.gx-views li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; }
+.gx-views li.on { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.gx-views .link { border: 0; background: none; padding: 2px 0; font: inherit; color: var(--primary); cursor: pointer; text-align: left; }
+/* one row in the edit panel: a form, label beside each field */
+.gx-edit-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; overflow: auto; padding: 2px; }
+.gx-edit-form label { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; }
+.gx-edit-form label > span { color: var(--muted); }
+.gx-edit-form input, .gx-edit-form select, .gx-edit-form textarea { width: 100%; padding: 6px 8px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+.gx-edit-form label.changed input, .gx-edit-form label.changed select, .gx-edit-form label.changed textarea { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+.gx-edit-form label.bad input, .gx-edit-form label.bad select { border-color: var(--bad, #be123c); }

@@ -64,3 +64,22 @@ export function changesOf(items, cols, draft, get) {
 }
 
 export const cellId = id;
+
+/** Text copied from Excel (tabs between cells, a line per row) -> [[cell]] without the trailing empty line. */
+export const tsv = (text) => String(text ?? "").replace(/\r/g, "").replace(/\n$/, "").split("\n").map((line) => line.split("\t"));
+
+/** A block pasted at (row i, column j) of the panel: filled right and down as far as the panel goes; a list's label
+ * becomes its value, anything else is kept as typed (checked on Put back). */
+export function pasteInto(draft, items, cols, i, j, text) {
+  const out = { ...draft };
+  tsv(text).forEach((line, di) => line.forEach((raw, dj) => {
+    const row = i + di, col = cols[j + dj];
+    if (row >= items.length || !col) return;
+    const p = parseEdit(col, raw);
+    out[id(row, col)] = p.ok ? p.value : raw;
+  }));
+  return out;
+}
+
+/** Copy one row's values to every row (the panel's "same as first row" for a column). */
+export const isBlock = (text) => /[\t\n]/.test(String(text ?? "").replace(/\n$/, ""));

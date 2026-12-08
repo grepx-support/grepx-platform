@@ -88,3 +88,14 @@
 [data-palette="workspace"] .sp-phone i, [data-palette="workspace"] .sp-laptop i { background: var(--primary); }
 [data-palette="workspace"] .sp-devices > div { animation: none; }
 [data-palette="workspace"] .lp-plan.best { box-shadow: none; }
+
+/* dashboards (kit DashboardGrid / HomeBoard) and their tiles: white surfaces, hairlines, the one blue; colour only where it
+   carries meaning (a number that is late or overdue), never as a fill (2026-12-08, enterprise calm) */
+[data-palette="workspace"] .kit-widget { animation: none; }
+[data-palette="workspace"] .kit-whead { background: transparent; }
+[data-palette="workspace"] .kit-wicon { border-radius: 50%; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); }
+[data-palette="workspace"] .kit-dash.editing .kit-widget { outline-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+[data-palette="workspace"] .k-job { background: var(--card); border-radius: var(--radius); }
+[data-palette="workspace"] .k-job:hover { transform: none; box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+[data-palette="workspace"] .k-job span { border-radius: 50%; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); box-shadow: none; }
+[data-palette="workspace"] .k-tile header, [data-palette="workspace"] .k-tile-head { background: transparent; }

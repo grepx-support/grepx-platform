@@ -9,11 +9,17 @@
 // lists as dropdowns, totals of money and number columns, and the person's own formula / notes columns. Every change is
 // saved to its item through the page's own onSave (the service checks it); a row added at the bottom goes through onAdd.
 // Cells not saved turn red with the reason under the grid. Edit selection: the selected rows x columns open in a panel,
-// change them there (a whole column at once, or one by one) and put them back in one step (one undo). Same props as the older Sheet:
+// change them there (a whole column at once, or one by one, or paste a block from Excel) and put them back in one step
+// (one undo). One row opens whole: double-click its row number, or "Edit row" / Ctrl+E on any of its cells. Same props as the older Sheet:
 //   <DataGrid columns={[{ key, head, type: text|long|number|money|date|time|select, options, readOnly, width }]}
 //     rows={list} rowKey={(r) => r.id} onSave={(row, key, value) => item?} onAdd={(values) => item} label="Jobs" noun="jobs"
 //     describe={(row) => row.job_no} side={<aside …/>} />     describe: how a row is named in Edit selection; side: a panel beside the grid
 //     (or side={(rows) => …} - drawn again with the rows as they are now, edits included)
+// For a busy day (500 jobs): quick={[{ id, label, one?, items: [{ id, label, test(row), tone? }] }]} chips with counts
+// (initialQuick picks some at start), groupable={["pickup_date", "driver_id"]} "Group by" with heading lines that fold
+// (groupNote(rows) -> words on each heading), rowTone={(row) => "warn" | "bad" | "muted" | "good" | ""} a light tint per row,
+// Compact rows, Views (saved ways of looking: mine on this device, the admin's for everyone via shared={useSharedViews(place)}),
+// actions={[{ label, title, run: (grid) => {} }]} extra buttons; grid.goTo(rowKey) scrolls to a row.
 // A row with readOnly: true is shown (greyed) but takes no edits - an information line among the items.
 // It opens once with its rows: a different set (another month) is a new DataGrid - give it a key.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +27,10 @@ import { parseEdit } from "./cells.js";
 import { ColumnMenu } from "./ColumnMenu.jsx";
 import { EditSelection, labeller } from "./EditSelection.jsx";
 import { Footer } from "./Footer.jsx";
+import { grouped, isHead } from "./groups.js";
+import { QuickBar } from "./QuickBar.jsx";
+import { counts as quickCounts, passes } from "./quick.js";
+import { snapshot, withView, without } from "./views.js";
 import { OwnColumn } from "./OwnColumn.jsx";
 import { ownColumns } from "./ownColumns.js";
 import { arrange, loadPrefs, moved, savePrefs } from "./prefs.js";
@@ -42,7 +52,10 @@ function usePrefs(label) {
   return [prefs, change];
 }
 
-export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, readOnly = false, label = "Grid", noun = "rows", height, describe, side = null, load = openEngine }) {
+const NO_SHARED = { list: [], canSet: false, save: async () => {} }, NONE = [], NOTHING = {};
+
+export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, readOnly = false, label = "Grid", noun = "rows", height, describe, side = null,
+  quick = NONE, initialQuick = NOTHING, groupable = NONE, groupNote = null, rowTone = null, actions = NONE, shared = NO_SHARED, load = openEngine }) {
   const store = useMemo(() => new RowStore(rows, rowKey), []);                  // eslint-disable-line react-hooks/exhaustive-deps -- opens once (see above)
   const [version, setVersion] = useState(0);
   const [marks, setMarks] = useState([]);
@@ -52,6 +65,8 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const [search, setSearch] = useState(""), [filters, setFilters] = useState({}), [sort, setSort] = useState(null);
   const [menu, setMenu] = useState(null), [ownAt, setOwnAt] = useState(null), [range, setRange] = useState(null);
   const [picked, setPicked] = useState(null), [editing, setEditing] = useState(null);
+  const [quickOn, setQuickOn] = useState(initialQuick), [groupBy, setGroupBy] = useState(""), [folded, setFolded] = useState(() => new Set());
+  const [current, setCurrent] = useState("");
   const api = useRef(null);
   useEffect(() => store.subscribe(setVersion), [store]);
   useEffect(() => { let gone = false; load().then((m) => { if (!gone) setEngine(m); }, (e) => { if (!gone) setFailed(e?.message || "The grid could not open"); }); return () => { gone = true; }; }, [load]);
@@ -60,17 +75,29 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const all = useMemo(() => [...columns, ...ownColumns(prefs.own, columns, { Parser: engine?.FormulaParser, notes: prefs.notes, keyOf })],
     [columns, prefs.own, prefs.notes, engine, keyOf]);
   const shown = useMemo(() => arrange(all, prefs), [all, prefs]);
-  const view = useMemo(() => viewOf(store.rows, all, { search, filters, sort }), [store, version, all, search, filters, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => viewOf(store.rows, all, { search, filters, sort }), [store, version, all, search, filters, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = useMemo(() => (quick.length ? base.filter((i) => store.rows[i].draft || passes(store.rows[i], quick, quickOn)) : base), [base, quick, quickOn, store]);
+  const qCounts = useMemo(() => (quick.length ? quickCounts(store.rows, base, quick, quickOn) : null), [base, quick, quickOn, store]);
+  const groupCol = groupBy ? all.find((c) => c.key === groupBy) : null;
+  const lines = useMemo(() => grouped(store.rows, view, groupCol, valueOf, folded, groupNote), [store, view, groupCol, folded, groupNote, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rowAt = useCallback((r) => (isHead(lines[r]) || lines[r] === undefined ? null : store.rows[lines[r]]), [lines, store]);
   const sums = useMemo(() => totals(store.rows, view, all), [store, view, all]);
   const editable = !readOnly && !!onSave;
   const canAdd = !readOnly && !!onAdd;
 
   const cellAt = useCallback((c, r) => {
-    const col = shown[c], row = store.rows[view[r]];
+    const line = lines[r];
+    if (isHead(line)) return engine.cellOf({ type: "text" }, c === 0 ? `${line.folded ? "▸" : "▾"} ${line.label} · ${line.count.toLocaleString()} ${noun}${line.note ? ` · ${line.note}` : ""}` : "", { readOnly: true, head: true });
+    const col = shown[c], row = rowAt(r);
     if (!col || !row) return engine.cellOf({ type: "text" }, "", { readOnly: true });
     const lock = readOnly || col.readOnly || row.readOnly || (row.draft ? !canAdd || (col.own && !col.formula) : !editable && !(col.own && !col.formula));
-    return engine.cellOf(col, valueOf(row, col), { readOnly: lock, mark: queue.markOf(keyOf(row), col.key)?.kind });
-  }, [shown, view, store, engine, queue, keyOf, readOnly, editable, canAdd, version]); // eslint-disable-line react-hooks/exhaustive-deps
+    return engine.cellOf(col, valueOf(row, col), { readOnly: lock, mark: queue.markOf(keyOf(row), col.key)?.kind, tone: rowTone && !row.draft ? rowTone(row) : "" });
+  }, [shown, lines, rowAt, engine, queue, keyOf, readOnly, editable, canAdd, rowTone, noun, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fold = (r) => {
+    const line = lines[r];
+    if (!isHead(line)) return;
+    setFolded((f) => { const n = new Set(f); if (n.has(line.group)) n.delete(line.group); else n.add(line.group); return n; });
+  };
 
   const setNote = (row, col, text) => {
     const k = keyOf(row), line = { ...(prefs.notes[k] || {}), [col.key]: text };
@@ -85,11 +112,11 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
     queue.clear(keyOf(row), col.key);
     queue.edit(keyOf(row), col.key, p.value);
   };
-  const onEdits = (items) => { for (const { col, row, raw } of items) put(store.rows[view[row]], shown[col], raw); };
+  const onEdits = (items) => { for (const { col, row, raw } of items) put(rowAt(row), shown[col], raw); };
   const onPasteBlock = ([c0, r0], lines) => {
     lines.forEach((cells, i) => {
       const at = r0 + i;
-      if (at < view.length) { cells.forEach((raw, j) => put(store.rows[view[at]], shown[c0 + j], raw)); return; }
+      if (at < lines.length) { cells.forEach((raw, j) => put(rowAt(at), shown[c0 + j], raw)); return; }
       if (!canAdd) return;
       const values = {};
       cells.forEach((raw, j) => { const col = shown[c0 + j]; const p = col && !col.own && !col.readOnly ? parseEdit(col, raw) : null; if (p?.ok && p.value !== "") values[col.key] = p.value; });
@@ -99,29 +126,47 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const onRange = (rg) => {
     if (!rg || rg.width * rg.height < 2 || rg.width * rg.height > 200000) return setRange(null);
     const vals = [];
-    for (let r = rg.y; r < rg.y + rg.height; r++) for (let c = rg.x; c < rg.x + rg.width; c++) { const row = store.rows[view[r]]; if (row && shown[c]) vals.push(valueOf(row, shown[c])); }
+    for (let r = rg.y; r < rg.y + rg.height; r++) for (let c = rg.x; c < rg.x + rg.width; c++) { const row = rowAt(r); if (row && shown[c]) vals.push(valueOf(row, shown[c])); }
     setRange(rangeStats(vals));
   };
   const go = (m) => {
     const i = store.at(m.rowKey);
-    let r = view.indexOf(i);
-    if (r < 0) { setSearch(""); setFilters({}); r = i; }
+    let r = lines.indexOf(i);
+    if (r < 0) { setSearch(""); setFilters({}); setQuickOn({}); setGroupBy(""); r = i; }
     api.current?.go(Math.max(0, shown.findIndex((c) => c.key === m.key)), Math.max(0, r));
   };
+  const grid = { goTo: (rowKey) => go({ rowKey, key: shown[0]?.key }), rows: () => store.rows, shown: () => lines.filter((l) => !isHead(l)).map((i) => store.rows[i]) };
+  const look = () => snapshot({ search, filters, sort, quick: quickOn, groupBy, hidden: prefs.hidden, order: prefs.order, dense: !!prefs.dense });
+  const openView = (v, who) => {
+    const st = v.state || {};
+    setSearch(st.search || ""); setFilters(st.filters || {}); setSort(st.sort || null); setQuickOn(st.quick || {}); setGroupBy(st.groupBy || ""); setFolded(new Set());
+    setPrefs({ hidden: st.hidden || [], order: st.order || [], dense: !!st.dense });
+    setCurrent(`${who}:${v.name}`);
+  };
+  const saveView = (name, everyone) => {
+    if (everyone) shared.save(withView(shared.list, name, look()));
+    else setPrefs({ views: withView(prefs.views || [], name, look()) });
+    setCurrent(`${everyone ? "shared" : "mine"}:${name}`);
+  };
+  const removeView = (name, who) => { if (who === "shared") shared.save(without(shared.list, name)); else setPrefs({ views: without(prefs.views || [], name) }); };
   const keys = (e) => {
     if (!(e.ctrlKey || e.metaKey) || typing(e.target)) return;
     const k = e.key.toLowerCase();
+    if (k === "e" && editable && pos && cells) { e.preventDefault(); openEdit(); return; }
     if (k === "z" && !e.shiftKey) { e.preventDefault(); queue.undo(); } else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); queue.redo(); }
   };
   const saveOwn = (col) => { setPrefs({ own: prefs.own.some((o) => o.key === col.key) ? prefs.own.map((o) => (o.key === col.key ? col : o)) : [...prefs.own, col] }); setOwnAt(null); };
-  const rowLabel = (k) => { const i = store.at(k); const r = view.indexOf(i); return `Row ${(r < 0 ? i : r) + 1}`; };
+  const rowLabel = (k) => { const i = store.at(k); const r = lines.indexOf(i); return `Row ${(r < 0 ? i : r) + 1}`; };
   const menuCol = menu && shown[menu.c];
-  const pos = picked ? positions(picked, { count: view.length, width: shown.length }) : null;
+  const pos = picked ? positions(picked, { count: lines.length, width: shown.length }) : null;
   const cells = pos ? pos.rows.length * pos.cols.length : 0;
-  const openEdit = () => {
-    const sel = editableOf(pos, { rowAt: (i) => store.rows[view[i]], shown });
+  const openRows = (rowsAt, cols) => {
+    const sel = editableOf({ rows: rowsAt.filter((r) => rowAt(r)), cols }, { rowAt, shown });
     if (sel.items.length && sel.cols.length) setEditing(sel);
   };
+  const everyCol = shown.map((_, i) => i);
+  const openEdit = () => (cells === 1 ? openRows(pos.rows, everyCol) : openRows(pos.rows, pos.cols));     // one cell: its whole row
+  const openRow = (r) => { if (editable && rowAt(r)) openRows([r], everyCol); };
 
   return (
     <div className="gx-grid" onKeyDownCapture={keys}>
@@ -129,11 +174,15 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
         onFilter={(k, f) => setFilters((o) => { const n = { ...o }; if (f) n[k] = f; else delete n[k]; return n; })} onSort={setSort}
         canUndo={queue.past.length > 0} canRedo={queue.future.length > 0} onUndo={() => queue.undo()} onRedo={() => queue.redo()}
         prefs={prefs} onPrefs={setPrefs} onAddColumn={(e) => setOwnAt({ at: { x: (e?.clientX ?? 200) - 300, y: (e?.clientY ?? 120) + 16 } })}
-        onEditSelection={editable && cells > 1 ? openEdit : null} selected={pos ? `${pos.rows.length} × ${pos.cols.length}` : ""} />
+        onEditSelection={editable && cells ? openEdit : null} selected={!pos ? "" : cells === 1 ? "row" : `${pos.rows.length} × ${pos.cols.length}`}
+        groupable={groupable.map((k) => all.find((c) => c.key === k)).filter(Boolean)} groupBy={groupBy} onGroup={(k) => { setGroupBy(k); setFolded(new Set()); }}
+        views={{ mine: prefs.views || [], shared: shared.list, canShare: shared.canSet, current, onOpen: openView, onSave: saveView, onRemove: removeView }}
+        actions={actions.map((a) => ({ ...a, run: () => a.run(grid) }))} />
+      <QuickBar groups={quick} on={quickOn} counts={qCounts} onChange={(n) => { setQuickOn(n); setCurrent(""); }} />
       <div className={`gx-grid-main ${side ? "with-side" : ""}`}>
       <div className="gx-grid-box" style={height ? { height } : undefined}>
         {failed ? <p className="gx-grid-msg">{failed}</p> : !engine ? <p className="gx-grid-msg muted">Opening…</p> : (
-          <engine.GridView columns={shown} count={view.length} cellAt={cellAt} onEdits={onEdits} onPasteBlock={onPasteBlock}
+          <engine.GridView columns={shown} count={lines.length} cellAt={cellAt} onCellClick={(c, r) => fold(r)} onOpenRow={editable ? openRow : undefined} rowHeight={prefs.dense ? 28 : 34} onEdits={onEdits} onPasteBlock={onPasteBlock}
             onAppend={canAdd ? () => queue.store.addDraft() : undefined} freeze={prefs.freeze} api={api} readOnly={readOnly && !prefs.own.length}
             onHeaderMenu={(c, b) => setMenu({ c, at: { x: b.x, y: b.y + b.height } })} onRange={onRange} onSelect={setPicked}
             onResize={(key, w) => setPrefs({ widths: { ...prefs.widths, [key]: w } })} onMoved={(f, t) => setPrefs({ order: moved(shown, all, f, t) })} />)}

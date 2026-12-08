@@ -4,27 +4,30 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 // "Edit selection": the selected rows x columns of a grid opened in a panel as a small form - lists as dropdowns, dates
-// and times with pickers. Set a whole column at once (the top line) or change cells one by one, then Put back: every
-// change goes into the grid in one step (one undo) and is saved to its item like a typed cell. Esc / Cancel leaves the grid as it was.
+// and times with pickers. Set a whole column at once (the top line), change cells one by one, or paste a block copied
+// from Excel into any cell (it fills right and down), then Put back: every change goes into the grid in one step (one
+// undo) and is saved to its item like a typed cell. One row opens as a form (every field, label beside it). Esc / Cancel
+// leaves the grid as it was.
 import { useEffect, useMemo, useState } from "react";
 import { display } from "./cells.js";
-import { ONE_BY_ONE, cellId, changesOf, draftOf, setColumn } from "./selection.js";
+import { ONE_BY_ONE, cellId, changesOf, draftOf, isBlock, pasteInto, setColumn } from "./selection.js";
 import { optLabel } from "./view.js";
 
 const INPUT = { date: "date", time: "time", number: "number", money: "number" };
 
 /** One input for a column's value (the value as stored: a list's value, a date as YYYY-MM-DD). */
-export function ValueInput({ col, value, onChange, label, placeholder = "" }) {
+export function ValueInput({ col, value, onChange, label, placeholder = "", onPasteBlock }) {
   const v = value ?? "";
+  const paste = onPasteBlock ? (e) => { const t = e.clipboardData?.getData("text/plain"); if (isBlock(t)) { e.preventDefault(); onPasteBlock(t); } } : undefined;
   if (col.type === "select") {
     return (
-      <select aria-label={label} value={String(v)} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={label} value={String(v)} onPaste={paste} onChange={(e) => onChange(e.target.value)}>
         <option value="">{placeholder || "-"}</option>
         {(col.options || []).map((o) => <option key={String(o?.value ?? o)} value={String(o?.value ?? o)}>{optLabel(o)}</option>)}
       </select>);
   }
-  if (col.type === "long") return <textarea aria-label={label} rows={1} value={v} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
-  return <input aria-label={label} type={INPUT[col.type] || "text"} step={col.type === "money" ? "0.01" : undefined} value={v} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+  if (col.type === "long") return <textarea aria-label={label} rows={1} value={v} placeholder={placeholder} onPaste={paste} onChange={(e) => onChange(e.target.value)} />;
+  return <input aria-label={label} onPaste={paste} type={INPUT[col.type] || "text"} step={col.type === "money" ? "0.01" : undefined} value={v} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
 }
 
 function SetAll({ col, onSet }) {
@@ -50,13 +53,22 @@ export function EditSelection({ items, cols, get, label, skipped = {}, noun = "r
     onClose();
   };
   const bad = new Set(errors.map((e) => `${e.i}|${e.key}`));
+  const cls = (i, c) => (bad.has(cellId(i, c)) ? "bad" : String(draft[cellId(i, c)] ?? "") !== String(start[cellId(i, c)] ?? "") ? "changed" : "");
+  const field = (i, c, j) => (
+    <ValueInput col={c} value={draft[cellId(i, c)]} label={items.length === 1 ? c.head : `${c.head}, ${label(items[i])}`}
+      onChange={(v) => setDraft((d) => ({ ...d, [cellId(i, c)]: v }))} onPasteBlock={(t) => setDraft((d) => pasteInto(d, items, cols, i, j, t))} />);
+  const single = items.length === 1;
   return (
     <div className="gx-modal" role="dialog" aria-modal="true" aria-label="Edit selection" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="gx-modal-box">
         <header className="gx-modal-head">
-          <h2>Edit {items.length} {noun} × {cols.length} column{cols.length === 1 ? "" : "s"}</h2>
+          <h2>{single ? `Edit ${label(items[0])}` : `Edit ${items.length} ${noun} × ${cols.length} column${cols.length === 1 ? "" : "s"}`}</h2>
           {skipped.rows || skipped.cols ? <small className="muted">Left out (cannot be changed here): {skipped.rows ? `${skipped.rows} rows` : ""}{skipped.rows && skipped.cols ? ", " : ""}{skipped.cols ? `${skipped.cols} columns` : ""}</small> : null}
         </header>
+        {single ? (
+          <div className="gx-edit-form">{cols.map((c, j) => (
+            <label key={c.key} className={cls(0, c)}><span>{c.head}</span>{field(0, c, j)}</label>))}
+          </div>) : (
         <div className="gx-edit-scroll">
           <table className="gx-edit">
             <thead>
@@ -65,17 +77,14 @@ export function EditSelection({ items, cols, get, label, skipped = {}, noun = "r
             </thead>
             {one ? (
               <tbody>{items.map((row, i) => (
-                <tr key={i}><th title={label(row)}>{label(row)}</th>{cols.map((c) => (
-                  <td key={c.key} className={bad.has(cellId(i, c)) ? "bad" : String(draft[cellId(i, c)] ?? "") !== String(start[cellId(i, c)] ?? "") ? "changed" : ""}>
-                    <ValueInput col={c} value={draft[cellId(i, c)]} label={`${c.head}, ${label(row)}`} onChange={(v) => setDraft((d) => ({ ...d, [cellId(i, c)]: v }))} />
-                  </td>))}</tr>))}
+                <tr key={i}><th title={label(row)}>{label(row)}</th>{cols.map((c, j) => <td key={c.key} className={cls(i, c)}>{field(i, c, j)}</td>)}</tr>))}
               </tbody>) : (
               <tbody><tr><td colSpan={cols.length + 1} className="muted">{items.length} rows: set a whole column above (one by one up to {ONE_BY_ONE} rows).</td></tr></tbody>)}
           </table>
-        </div>
+        </div>)}
         {errors.length ? <p className="gx-edit-errors">{errors.slice(0, 5).map((e) => `${label(items[e.i])}: ${e.why}`).join(" · ")}</p> : null}
         <footer className="gx-modal-foot">
-          <small className="muted">{changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"} - each saved to its ${noun.replace(/s$/, "")}; one Undo takes them all back.` : "Nothing changed yet."}</small>
+          <small className="muted">{changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"} - each saved to its ${noun.replace(/s$/, "")}; one Undo takes them all back.` : single ? "Change any field, then Put back." : "Tip: paste a block copied from Excel into a cell - it fills right and down."}</small>
           <span className="gx-grow" />
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button type="button" className="btn primary" disabled={!changes.length} onClick={put}>Put back</button>

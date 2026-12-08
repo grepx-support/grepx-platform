@@ -8,7 +8,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
-import { changesOf, draftOf, editable, positions, setColumn } from "../src/grid/selection.js";
+import { changesOf, draftOf, editable, isBlock, pasteInto, positions, setColumn, tsv } from "../src/grid/selection.js";
 import { RowStore } from "../src/grid/store.js";
 import { EditQueue } from "../src/grid/saver.js";
 import { valueOf } from "../src/grid/view.js";
@@ -92,5 +92,36 @@ describe("grid colours from the theme", () => {
     expect(tint("#1a73e8", 0.1)).toBe("rgba(26, 115, 232, 0.1)");
     expect(tint("#fff", 0.5)).toBe("rgba(255, 255, 255, 0.5)");
     expect(tint("var(--x)", 0.5)).toBe("var(--x)");
+  });
+});
+
+describe("one row, and pasting from Excel", () => {
+  it("pastes a block right and down; a list's label becomes its value", () => {
+    const sel = editable({ rows: [0, 1, 3], cols: [1, 2, 3] }, { rowAt: (i) => ROWS[i], shown: COLS });
+    expect(tsv("Ali\t10\r\nTiger\t20\n")).toEqual([["Ali", "10"], ["Tiger", "20"]]);
+    expect([isBlock("a\tb"), isBlock("one\n"), isBlock("plain")]).toEqual([true, false, false]);
+    const d = pasteInto(draftOf(sel.items, sel.cols, valueOf), sel.items, sel.cols, 1, 0, "Tiger\t55\tx\nAli\tlots\nTiger\t1\n");
+    expect([d["1|driver"], d["1|amt"], d["2|driver"], d["2|amt"]]).toEqual(["d1", 55, "d2", "lots"]);   // past the panel: left out
+    expect(changesOf(sel.items, sel.cols, d, valueOf).errors.map((e) => [e.i, e.key])).toEqual([[1, "day"], [2, "amt"]]);   // "x" is no date, "lots" no number
+  });
+
+  it("a double-clicked row number, Ctrl+E or Edit row on one cell opens the whole row as a form", async () => {
+    const grid = {};
+    const onSave = vi.fn(async (row, key, value) => ({ ...row, [key]: value }));
+    const { container } = render(createElement(DataGrid, { columns: COLS, rows: ROWS, onSave, label: "One row", noun: "jobs", describe: (r) => r.no,
+      load: async () => ({ cellOf: (col, value, o = {}) => ({ value, ...o }), GridView: (p) => { grid.p = p; return null; }, FormulaParser: class {} }) }));
+    await act(async () => {});
+    await act(async () => { grid.p.onOpenRow(1); });
+    expect(screen.getByText("Edit J-2")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Sales Amt"), { target: { value: "130" } });
+    await act(async () => { fireEvent.click(screen.getByText("Put back")); });
+    expect(onSave.mock.calls.map(([r, k, v]) => [r.id, k, v])).toEqual([["b", "amt", 130]]);
+    await act(async () => { grid.p.onOpenRow(2); });                                   // the leave line: nothing to edit
+    expect(screen.queryByText(/^Edit /, { selector: "h2" })).toBeNull();
+    await act(async () => { grid.p.onSelect({ ranges: [{ x: 2, y: 3, width: 1, height: 1 }], rows: [], columns: [] }); });
+    expect(screen.getByText("Edit row")).toBeTruthy();
+    fireEvent.keyDown(container.firstChild, { key: "e", ctrlKey: true });
+    expect(screen.getByText("Edit J-3")).toBeTruthy();
+    expect(screen.getByLabelText("Driver").tagName).toBe("SELECT");
   });
 });
