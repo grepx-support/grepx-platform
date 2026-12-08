@@ -14,6 +14,7 @@ from typing import Any, Optional
 
 from nexus_api import NexusApplication, RowField, RowStatus
 
+from .table_cache import CACHE
 from .wire import new_key, plain, plain_fields
 
 TRACE_ID, PARENT, HOP = "trace_id", "parent", "hop"
@@ -60,6 +61,7 @@ class Emitter:
             else:
                 self.app.client.insert(table, key, row)
                 version = 1
+            CACHE.put(self.app.client, table, key, row)                   # read-after-write: this process sees its own row at once
             logger.info("emit trace=%s table=%s key=%s status=%s version=%s to=%s", self.trace_id, table, key, plain(status), version, to_service)
             return version
         except RuntimeError as exc:

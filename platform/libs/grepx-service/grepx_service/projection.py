@@ -21,6 +21,9 @@ ACCEPTED = "ACCEPTED"
 
 def persist(table: str, app: Any, row: Any, cfg: Any) -> None:
     from grepx_store import store_for
+    from .reader import Reader
+    from .table_cache import CACHE
+    CACHE.changed(app.client, table, row.key, str(row.fields.get("tenant_id") or ""), lambda: Reader(app.client).one(table, row.key))
     store, status = store_for(cfg), row.fields.get("status")
     if status == ACCEPTED:
         store.put(table, row.key, {**state_of(row.fields), "status": status})
@@ -30,5 +33,7 @@ def persist(table: str, app: Any, row: Any, cfg: Any) -> None:
 
 def subscriptions(cfg: Any) -> list[Subscription]:
     """One subscription per owned table, for the rows this service wrote."""
+    from .table_cache import CACHE
+    CACHE.enable(cfg.get("owns") or [])                  # its own tables are read from memory, kept current by these events
     mine = f"from_service = '{cfg.get('service_name', '')}'"
     return [Subscription(t, partial(persist, t), mine, mine) for t in cfg.get("owns") or []]
