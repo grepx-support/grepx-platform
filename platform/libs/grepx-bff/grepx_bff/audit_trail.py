@@ -14,6 +14,7 @@ fields for diff: {key: (label, kind)} - kind "text" (default), "money" (cents), 
 from __future__ import annotations
 
 import logging
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any, Iterable
@@ -93,6 +94,14 @@ def matches(e: dict, who: str, q: str, start: str, end: str) -> bool:
     return True
 
 
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def since(start: str) -> str:
+    """The date filter for the database (the trail only grows: a page of one week must not read years of changes)."""
+    return f"occurred_at >= '{start}'" if DAY.match(start or "") else ""
+
+
 def build(kinds: dict[str, tuple[str, ...]]) -> APIRouter:
     """kinds: {entity type: the permissions that may read its trail}."""
     router = APIRouter(prefix="/audit-trail", tags=["audit"])
@@ -104,7 +113,7 @@ def build(kinds: dict[str, tuple[str, ...]]) -> APIRouter:
         if entity and entity not in mine or not mine:
             raise ApiError("FORBIDDEN", 403)
         want = [entity] if entity else mine
-        rows = [r for t in want for r in k.rows(gc.audit_log.AUDIT_LOG, entity_type=t) if not entity_id or r.get("entity_id") == entity_id]
+        rows = [r for t in want for r in k.rows(gc.audit_log.AUDIT_LOG, since(start), **({"entity_type": t, **({"entity_id": entity_id} if entity_id else {})}))]
         found = sorted((e for e in map(entry, rows) if matches(e, who, q, start, end)), key=lambda e: (e["at"] or "", e.get("seq") or 0), reverse=True)
         return {"entries": found[: max(1, min(int(limit or 300), MOST))], "kinds": mine}
 
