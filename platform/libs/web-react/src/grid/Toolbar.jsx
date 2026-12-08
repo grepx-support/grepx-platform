@@ -4,7 +4,7 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 // Above the grid: search every column, the filters on (a chip each - click x to drop it), sorted by, undo / redo, the
-// columns menu (show / hide, how many frozen) and Add column.
+// columns menu (show / hide, how many frozen), Add column, and Edit selection (the selected cells in a panel).
 import { useState } from "react";
 import { Popover } from "./Popover.jsx";
 import { filterText } from "./view.js";
@@ -24,7 +24,7 @@ function Columns({ all, hidden, freeze, onHidden, onFreeze, onReset }) {
   );
 }
 
-export function Toolbar({ label, search, onSearch, filters, sort, all, onFilter, onSort, canUndo, canRedo, onUndo, onRedo, prefs, onPrefs, onAddColumn }) {
+export function Toolbar({ label, search, onSearch, filters, sort, all, onFilter, onSort, canUndo, canRedo, onUndo, onRedo, prefs, onPrefs, onAddColumn, onEditSelection, selected = "" }) {
   const col = (k) => all.find((c) => c.key === k);
   return (
     <div className="gx-grid-bar">
@@ -33,6 +33,8 @@ export function Toolbar({ label, search, onSearch, filters, sort, all, onFilter,
         <span key={k} className="chip on">{filterText(col(k), f)}<button type="button" aria-label="Remove filter" onClick={() => onFilter(k, null)}>×</button></span>))}
       {sort && col(sort.key) ? <span className="chip">Sorted by {col(sort.key).head} {sort.desc ? "↓" : "↑"}<button type="button" aria-label="Remove sort" onClick={() => onSort(null)}>×</button></span> : null}
       <span className="gx-grow" />
+      <button type="button" className="btn small primary" disabled={!onEditSelection} onClick={onEditSelection}
+        title="Select cells, whole rows (row numbers) or columns - Ctrl adds more - then change them together">Edit selection{onEditSelection && selected ? ` (${selected})` : ""}</button>
       <button type="button" className="btn small" disabled={!canUndo} onClick={onUndo} title="Undo (Ctrl+Z)">Undo</button>
       <button type="button" className="btn small" disabled={!canRedo} onClick={onRedo} title="Redo (Ctrl+Y)">Redo</button>
       <Columns all={all} hidden={prefs.hidden} freeze={prefs.freeze} onHidden={(hidden) => onPrefs({ hidden })} onFreeze={(freeze) => onPrefs({ freeze })}

@@ -1,0 +1,88 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+// "Edit selection": the selected rows x columns of a grid opened in a panel as a small form - lists as dropdowns, dates
+// and times with pickers. Set a whole column at once (the top line) or change cells one by one, then Put back: every
+// change goes into the grid in one step (one undo) and is saved to its item like a typed cell. Esc / Cancel leaves the grid as it was.
+import { useEffect, useMemo, useState } from "react";
+import { display } from "./cells.js";
+import { ONE_BY_ONE, cellId, changesOf, draftOf, setColumn } from "./selection.js";
+import { optLabel } from "./view.js";
+
+const INPUT = { date: "date", time: "time", number: "number", money: "number" };
+
+/** One input for a column's value (the value as stored: a list's value, a date as YYYY-MM-DD). */
+export function ValueInput({ col, value, onChange, label, placeholder = "" }) {
+  const v = value ?? "";
+  if (col.type === "select") {
+    return (
+      <select aria-label={label} value={String(v)} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{placeholder || "-"}</option>
+        {(col.options || []).map((o) => <option key={String(o?.value ?? o)} value={String(o?.value ?? o)}>{optLabel(o)}</option>)}
+      </select>);
+  }
+  if (col.type === "long") return <textarea aria-label={label} rows={1} value={v} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+  return <input aria-label={label} type={INPUT[col.type] || "text"} step={col.type === "money" ? "0.01" : undefined} value={v} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function SetAll({ col, onSet }) {
+  const [v, setV] = useState("");
+  return (
+    <div className="gx-edit-all">
+      <ValueInput col={col} value={v} onChange={setV} label={`Set every ${col.head}`} placeholder="Set all…" />
+      <button type="button" className="btn small" onClick={() => onSet(v)} title={`Give every selected row this ${col.head}`}>All</button>
+    </div>);
+}
+
+/** Props: items (rows), cols, get(row, col), label(row) (what names a row: job no., date), skipped {rows, cols}, onApply(changes) -> n, onClose. */
+export function EditSelection({ items, cols, get, label, skipped = {}, noun = "rows", onApply, onClose }) {
+  const start = useMemo(() => draftOf(items, cols, get), [items, cols, get]);
+  const [draft, setDraft] = useState(start), [errors, setErrors] = useState([]);
+  const one = items.length <= ONE_BY_ONE;
+  const { changes } = changesOf(items, cols, draft, get);
+  useEffect(() => { const esc = (e) => { if (e.key === "Escape") onClose(); }; document.addEventListener("keydown", esc); return () => document.removeEventListener("keydown", esc); }, [onClose]);
+  const put = () => {
+    const out = changesOf(items, cols, draft, get);
+    if (out.errors.length) return setErrors(out.errors);
+    onApply(out.changes);
+    onClose();
+  };
+  const bad = new Set(errors.map((e) => `${e.i}|${e.key}`));
+  return (
+    <div className="gx-modal" role="dialog" aria-modal="true" aria-label="Edit selection" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="gx-modal-box">
+        <header className="gx-modal-head">
+          <h2>Edit {items.length} {noun} × {cols.length} column{cols.length === 1 ? "" : "s"}</h2>
+          {skipped.rows || skipped.cols ? <small className="muted">Left out (cannot be changed here): {skipped.rows ? `${skipped.rows} rows` : ""}{skipped.rows && skipped.cols ? ", " : ""}{skipped.cols ? `${skipped.cols} columns` : ""}</small> : null}
+        </header>
+        <div className="gx-edit-scroll">
+          <table className="gx-edit">
+            <thead>
+              <tr><th /> {cols.map((c) => <th key={c.key}>{c.head}</th>)}</tr>
+              <tr className="gx-edit-allrow"><th>All rows</th>{cols.map((c) => <td key={c.key}><SetAll col={c} onSet={(v) => setDraft((d) => setColumn(d, items, c, v))} /></td>)}</tr>
+            </thead>
+            {one ? (
+              <tbody>{items.map((row, i) => (
+                <tr key={i}><th title={label(row)}>{label(row)}</th>{cols.map((c) => (
+                  <td key={c.key} className={bad.has(cellId(i, c)) ? "bad" : String(draft[cellId(i, c)] ?? "") !== String(start[cellId(i, c)] ?? "") ? "changed" : ""}>
+                    <ValueInput col={c} value={draft[cellId(i, c)]} label={`${c.head}, ${label(row)}`} onChange={(v) => setDraft((d) => ({ ...d, [cellId(i, c)]: v }))} />
+                  </td>))}</tr>))}
+              </tbody>) : (
+              <tbody><tr><td colSpan={cols.length + 1} className="muted">{items.length} rows: set a whole column above (one by one up to {ONE_BY_ONE} rows).</td></tr></tbody>)}
+          </table>
+        </div>
+        {errors.length ? <p className="gx-edit-errors">{errors.slice(0, 5).map((e) => `${label(items[e.i])}: ${e.why}`).join(" · ")}</p> : null}
+        <footer className="gx-modal-foot">
+          <small className="muted">{changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"} - each saved to its ${noun.replace(/s$/, "")}; one Undo takes them all back.` : "Nothing changed yet."}</small>
+          <span className="gx-grow" />
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn primary" disabled={!changes.length} onClick={put}>Put back</button>
+        </footer>
+      </div>
+    </div>);
+}
+
+/** What names a row in the panel: the first 2 shown columns' values (date, job no.), as the grid shows them. */
+export const labeller = (shown, get) => (row) => shown.filter((c) => !c.own).slice(0, 2).map((c) => display(c, get(row, c))).filter(Boolean).join(" · ") || "Row";

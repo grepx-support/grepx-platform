@@ -79,6 +79,20 @@ export class EditQueue {
     });
   }
 
-  undo() { const e = this.past.pop(); if (!e) return null; this.future.push(e); this.edit(e.rowKey, e.key, e.before, { record: false }); return e; }
-  redo() { const e = this.future.pop(); if (!e) return null; this.past.push(e); this.edit(e.rowKey, e.key, e.after, { record: false }); return e; }
+  /** Many cells at once (a selection put back): saved like typed cells, undone / redone as one step. Returns how many changed. */
+  editMany(list) {
+    const done = [];
+    for (const { rowKey, key, value } of list) {
+      const row = this.store.get(rowKey);
+      if (!row || same(row[key], value)) continue;
+      done.push({ rowKey, key, before: row[key], after: value });
+      this.edit(rowKey, key, value, { record: false });
+    }
+    if (done.length) { this.past.push({ many: done }); this.future = []; }
+    return done.length;
+  }
+
+  step(e, back) { for (const x of e.many || [e]) this.edit(x.rowKey, x.key, back ? x.before : x.after, { record: false }); }
+  undo() { const e = this.past.pop(); if (!e) return null; this.future.push(e); this.step(e, true); return e; }
+  redo() { const e = this.future.pop(); if (!e) return null; this.past.push(e); this.step(e, false); return e; }
 }

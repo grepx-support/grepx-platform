@@ -59,11 +59,15 @@ export function cellOf(col, value, { readOnly, mark } = {}) {
     contentAlign: RIGHT.has(col.type) || (col.numeric && typeof value === "number") ? "right" : undefined, themeOverride };
 }
 
+/** Glide's selection -> plain lists: every block (Ctrl adds blocks), whole rows (row numbers), whole columns. */
+export const picked = (s) => ({ ranges: [s.current?.range, ...(s.current?.rangeStack || [])].filter(Boolean), rows: s.rows?.toArray?.() || [], columns: s.columns?.toArray?.() || [] });
+
 const rawOf = (cell) => (cell.kind === GridCellKind.Custom ? cell.data.value : cell.data);
 
 /** Props: columns (shown), count, cellAt(c, r), onEdits([{col, row, raw}]), onAppend?, onHeaderMenu(c, bounds), onResize(key, w),
- * onPasteBlock([c, r], lines), onMoved(from, to), freeze, onRange(range | null), api (ref: {go(c, r)}), readOnly. */
-export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppend, onHeaderMenu, onResize, onMoved, freeze = 1, onRange, api, readOnly }) {
+ * onPasteBlock([c, r], lines), onMoved(from, to), freeze, onRange(range | null), onSelect?({ranges, rows, columns}) - every block,
+ * whole row and whole column selected (for Edit selection), api (ref: {go(c, r)}), readOnly. */
+export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppend, onHeaderMenu, onResize, onMoved, freeze = 1, onRange, onSelect, api, readOnly }) {
   const box = useRef(null), grid = useRef(null);
   const [theme, setTheme] = useState(null);
   const [sel, setSel] = useState({ columns: CompactSelection.empty(), rows: CompactSelection.empty() });
@@ -83,7 +87,7 @@ export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppe
           smoothScrollX smoothScrollY width="100%" height="100%" rowHeight={34} headerHeight={38} customRenderers={[selectRenderer]}
           onHeaderMenuClick={(c, bounds) => onHeaderMenu(c, bounds)} onColumnResize={(col, w) => onResize(col.id, Math.round(w))}
           onColumnMoved={(from, to) => onMoved(from, to)} gridSelection={sel}
-          onGridSelectionChange={(s) => { setSel(s); onRange(s.current?.range || null); }}
+          onGridSelectionChange={(s) => { setSel(s); onRange(s.current?.range || null); onSelect?.(picked(s)); }}
           trailingRowOptions={onAppend && !readOnly ? { hint: "Add a row", sticky: true, tint: true } : undefined}
           onRowAppended={onAppend && !readOnly ? () => { onAppend(); } : undefined} />
       ) : null}
