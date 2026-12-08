@@ -26,6 +26,8 @@ def payslip(s: dict, business: dict, cur: str) -> dict:
                       ("Net pay", cash(round(s["net"] * 100), cur)), ("Unpaid days", num(s.get("unpaid_days"), 1))],
             "sections": [{"heading": "Earnings", "columns": [("", 5, "L"), ("Amount", 2, "R")], "rows": lines(s["earnings"]), "total": ["Gross", cash(round(s["gross"] * 100), cur)]},
                          {"heading": "Deductions", "columns": [("", 5, "L"), ("Amount", 2, "R")], "rows": lines(s["deductions"]), "empty": "None"},
+                         *([{"heading": "Reimbursed (not taxed)", "columns": [("", 5, "L"), ("Amount", 2, "R")], "rows": lines(s["reimbursements"])}]
+                           if s.get("reimbursements") else []),
                          {"heading": "Paid by the employer on top", "columns": [("", 5, "L"), ("Amount", 2, "R")], "rows": lines(s["employer"]), "empty": "None"},
                          {"heading": "Net pay", "text": f"{cash(round(s['net'] * 100), cur)} - paid to the employee's account."}]}
 

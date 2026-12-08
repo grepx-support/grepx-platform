@@ -10,17 +10,28 @@ import { DataTable } from "../DataTable.jsx";
 import { Empty, Icon, KpiRow, PageHead, Pill } from "../kit.jsx";
 import { Loaded, useLoad } from "../hooks.jsx";
 import { api, run } from "../shell.js";
+import { openFile } from "../download.js";
 
 const STATE = { pending: ["Waiting", "warn"], approved: ["Approved", "good"], rejected: ["Not approved", "bad"], withdrawn: ["Withdrawn", ""] };
 const when = (at) => String(at || "").slice(0, 16).replace("T", " ");
+const API = "/api/v1";
+/** amount is in cents (paise). */
+export const amountOf = (a) => (a.amount == null ? "" : `${a.currency || ""} ${(a.amount / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim());
+
+/** The approval's link: a page of the app, or a file from the API (a receipt) opened signed in. */
+function Open({ link }) {
+  if (!link) return null;
+  return link.startsWith(`${API}/`) ? <> · <button type="button" className="linkish" onClick={() => openFile(link.slice(API.length))}>Open file</button></>
+    : <> · <a href={link}>Open</a></>;
+}
 
 function Waiting({ a, done }) {
   const [note, setNote] = useState("");
   const decide = async (approve) => { if (await run(() => api(`/approval-requests/${a.approval_id}/decide`, { method: "POST", body: { approve, note } }), approve ? "Approved" : "Sent back")) done(); };
   return (
     <section className="card k-approval">
-      <h2>{a.title}</h2>
-      <p className="muted small">{a.by_name} · {when(a.at)}{a.link ? <> · <a href={a.link}>Open</a></> : null}</p>
+      <h2>{a.title}{a.amount != null ? <span className="k-approval-amount"> {amountOf(a)}</span> : null}</h2>
+      <p className="muted small">{a.by_name} · {when(a.at)}<Open link={a.link} /></p>
       {a.details?.length ? <dl className="k-approval-lines">{a.details.map((d, i) => <div key={i}><dt>{d.k}</dt><dd>{d.v}</dd></div>)}</dl> : null}
       <div className="row"><input aria-label="Note" placeholder="Note (needed to say no)" value={note} onChange={(e) => setNote(e.target.value)} />
         <button type="button" className="btn primary" onClick={() => decide(true)}><Icon name="check" size={15} /> Approve</button>

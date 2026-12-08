@@ -4,7 +4,8 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 
-// One payslip as the person sees it: earnings, deductions, net, and what the employer pays on top - printable.
+// One payslip as the person sees it: earnings, deductions, reimbursements (paid on top, untaxed), net, and what the
+// employer pays on top - printable.
 import { html, openDialog } from "/assets/kit/index.js";
 import { money } from "../lib/format.js";
 import { openPdf } from "../lib/pdf.js";
@@ -18,6 +19,7 @@ export function payslipBody(b, s) {
       <tfoot><tr><th>Gross</th><th class="num">${money(b, s.gross)}</th></tr></tfoot></table>
     <table class="kit-table"><thead><tr><th>Deductions</th><th></th></tr></thead><tbody>${rows(b, s.deductions)}</tbody>
       <tfoot><tr><th>Total</th><th class="num">${money(b, s.deductions.reduce((t, l) => t + l.amount, 0))}</th></tr></tfoot></table></div>
+    ${s.reimbursements?.length ? html`<table class="kit-table"><thead><tr><th>Reimbursed (not taxed)</th><th></th></tr></thead><tbody>${rows(b, s.reimbursements)}</tbody></table>` : ""}
     <p class="ps-net">Net pay <b>${money(b, s.net)}</b></p>
     ${s.employer.length ? html`<p class="muted small">Employer pays on top: ${s.employer.map((l) => `${l.label} ${money(b, l.amount)}`).join(" · ")} - cost ${money(b, s.cost)}</p>` : ""}</div>`;
 }

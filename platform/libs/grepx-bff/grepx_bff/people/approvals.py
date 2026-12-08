@@ -23,10 +23,13 @@ SHOWN = ("approval_id", "kind", "title", "ref", "amount", "currency", "details",
          "decided_by_name", "decided_at", "note")
 
 
-def ask(k: Business, kind: str, title: str, perms: list[str], then: dict, ref: str = "", details: list | None = None, link: str = "") -> dict:
-    """Hold `then` ({table, service, fields}) until someone with one of perms says yes. Same kind + ref pending: replaced."""
+def ask(k: Business, kind: str, title: str, perms: list[str], then: dict, ref: str = "", details: list | None = None, link: str = "",
+        amount: int | None = None, currency: str = "") -> dict:
+    """Hold `then` ({table, service, fields}) until someone with one of perms says yes. Same kind + ref pending: replaced.
+    amount: in cents (paise) when the request is about money - shown and emailed with the currency."""
     return k.cmd(gc.approval.REQUESTS, gc.approval.SERVICE, {"action": gc.approval.ApprovalAction.ASK.value, "kind": kind, "title": title,
-                                                             "perms": perms, "then": then, "ref": ref, "details": details or [], "link": link})["approval"]
+                                                             "perms": perms, "then": then, "ref": ref, "details": details or [], "link": link,
+                                                             "amount": amount, "currency": currency})["approval"]
 
 
 def on_approved(kind: str):
