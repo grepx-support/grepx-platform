@@ -142,6 +142,7 @@ COMMANDS = {
     "admin": lambda a: tool("create_admin.py", *a),
     "admin-code": lambda a: tool("create_admin.py", "code"),
     "backup": lambda a: tool("backup.py", *a),
+    "prune": lambda a: tool("prune.py", *a),
     "restore": lambda a: tool("backup.py", "restore", *a),
     "migrate": lambda a: tool("migrate.py", *a),
     "nexus-accounts": lambda a: tool("nexus_accounts.py", *a),
