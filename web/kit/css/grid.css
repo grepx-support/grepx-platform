@@ -109,3 +109,13 @@
 /* rows being added, waiting for Save (DraftBar) */
 .gx-draft-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin: 4px 0; border: 1px solid var(--line, #e5e7eb);
   border-left: 3px solid var(--primary, #2563eb); border-radius: 6px; background: var(--card, #fff); font-size: 13px; }
+
+/* the workbook page: export / import with approval */
+.wb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wb-actions p { flex-basis: 100%; margin: 4px 0 0; }
+.wb-sheet h3 { margin: 16px 0 6px; }
+.wb-part { margin: 4px 0; }
+.wb-part ul { margin: 6px 0 6px 18px; }
+.wb-changes { margin: 2px 0 6px 18px; font-size: 13px; }
+.wb-changes s { color: var(--muted); }
+.wb-decide { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
