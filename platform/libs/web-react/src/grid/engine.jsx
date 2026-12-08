@@ -15,6 +15,7 @@ import css from "@glideapps/glide-data-grid/dist/index.css";
 import Parser from "fast-formula-parser";
 import * as formulajs from "@formulajs/formulajs";
 import { display } from "./cells.js";
+import { tint } from "./tint.js";
 import { withAllFunctions } from "./functions.js";
 import { selectCell, selectRenderer } from "./selectCell.jsx";
 
@@ -35,11 +36,12 @@ function themeOf(el) {
   const cs = getComputedStyle(el);
   const v = (name, fallback) => { const x = cs.getPropertyValue(name).trim(); return COLOR.test(x) ? x : fallback; };
   const ink = v("--ink", "#1f2937"), muted = v("--muted", "#6b7280"), card = v("--card", "#ffffff"), soft = v("--card-2", v("--bg", "#f8fafc"));
+  const primary = v("--primary", "#2563eb");
   return {
-    accentColor: v("--primary", "#2563eb"), accentLight: "rgba(37, 99, 235, 0.10)", accentFg: v("--primary-ink", "#ffffff"),
+    accentColor: primary, accentLight: tint(primary, 0.1), accentFg: v("--primary-ink", "#ffffff"),
     textDark: ink, textMedium: muted, textLight: muted, textHeader: muted, textBubble: ink, textHeaderSelected: v("--primary-ink", "#ffffff"),
     bgCell: card, bgCellMedium: soft, bgHeader: soft, bgHeaderHasFocus: v("--bg-2", "#eef2ff"), bgHeaderHovered: v("--bg-2", "#f1f5f9"),
-    bgBubble: soft, bgBubbleSelected: card, bgSearchResult: "#fff9e3", bgIconHeader: muted, fgIconHeader: card,
+    bgBubble: soft, bgBubbleSelected: card, bgSearchResult: "rgba(234, 179, 8, 0.18)", bgIconHeader: muted, fgIconHeader: card,
     borderColor: v("--line", "#e5e7eb"), horizontalBorderColor: v("--line", "#e5e7eb"), drilldownBorder: "rgba(0,0,0,0)", linkColor: v("--primary", "#2563eb"),
     fontFamily: cs.fontFamily || "system-ui, sans-serif", baseFontStyle: "13px", headerFontStyle: "600 12.5px", editorFontSize: "13px",
     cellHorizontalPadding: 10, cellVerticalPadding: 4, lineHeight: 1.4,
@@ -47,7 +49,7 @@ function themeOf(el) {
 }
 
 const READ_ONLY = { bgCell: "rgba(100, 116, 139, 0.06)" };
-const MARK = { bad: { bgCell: "#fdecec" }, needs: { bgCell: "#fff4e5" }, saving: { bgCell: "#fffbe6" } };
+const MARK = { bad: { bgCell: "rgba(220, 38, 38, 0.12)" }, needs: { bgCell: "rgba(234, 88, 12, 0.12)" }, saving: { bgCell: "rgba(234, 179, 8, 0.12)" } };   // light and dark alike
 const RIGHT = new Set(["money", "number"]);
 
 /** Our column + value + state -> the engine's cell. Every type but lists is text: typing, paste and fill go through cells.js. */

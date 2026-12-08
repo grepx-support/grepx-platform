@@ -85,3 +85,12 @@ describe("Edit selection panel", () => {
     expect(screen.getByText("Undo").disabled).toBe(false);
   });
 });
+
+describe("grid colours from the theme", () => {
+  it("tints the theme's own blue for the selection", async () => {
+    const { tint } = await import("../src/grid/tint.js");
+    expect(tint("#1a73e8", 0.1)).toBe("rgba(26, 115, 232, 0.1)");
+    expect(tint("#fff", 0.5)).toBe("rgba(255, 255, 255, 0.5)");
+    expect(tint("var(--x)", 0.5)).toBe("var(--x)");
+  });
+});

@@ -42,7 +42,11 @@ export const selectRenderer = {
   kind: GridCellKind.Custom,
   isMatch: (cell) => cell.data?.kind === KIND,
   draw: (args, cell) => {
-    drawTextCell(args, cell.data.label || "", cell.contentAlign);
+    const room = cell.readonly ? args.rect : { ...args.rect, width: Math.max(0, args.rect.width - 18) };   // the label stops before the arrow
+    args.ctx.save();
+    args.ctx.beginPath(); args.ctx.rect(room.x, room.y, room.width, room.height); args.ctx.clip();
+    drawTextCell({ ...args, rect: room }, cell.data.label || "", cell.contentAlign);
+    args.ctx.restore();
     if (!cell.readonly) {
       const { ctx, rect, theme } = args;
       ctx.fillStyle = theme.textLight;

@@ -13,6 +13,7 @@
 //   <DataGrid columns={[{ key, head, type: text|long|number|money|date|time|select, options, readOnly, width }]}
 //     rows={list} rowKey={(r) => r.id} onSave={(row, key, value) => item?} onAdd={(values) => item} label="Jobs" noun="jobs"
 //     describe={(row) => row.job_no} side={<aside …/>} />     describe: how a row is named in Edit selection; side: a panel beside the grid
+//     (or side={(rows) => …} - drawn again with the rows as they are now, edits included)
 // A row with readOnly: true is shown (greyed) but takes no edits - an information line among the items.
 // It opens once with its rows: a different set (another month) is a new DataGrid - give it a key.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -137,7 +138,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
             onHeaderMenu={(c, b) => setMenu({ c, at: { x: b.x, y: b.y + b.height } })} onRange={onRange} onSelect={setPicked}
             onResize={(key, w) => setPrefs({ widths: { ...prefs.widths, [key]: w } })} onMoved={(f, t) => setPrefs({ order: moved(shown, all, f, t) })} />)}
       </div>
-      {side}
+      {typeof side === "function" ? side(store.rows) : side}
       </div>
       <Footer shown={view.length} total={store.rows.length} noun={noun} sums={sums} columns={all} range={range} readOnly={readOnly}
         marks={marks.map((m) => ({ ...m, label: rowLabel(m.rowKey) }))} onGo={go} />

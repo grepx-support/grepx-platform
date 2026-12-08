@@ -60,7 +60,7 @@ export function EditSelection({ items, cols, get, label, skipped = {}, noun = "r
         <div className="gx-edit-scroll">
           <table className="gx-edit">
             <thead>
-              <tr><th /> {cols.map((c) => <th key={c.key}>{c.head}</th>)}</tr>
+              <tr><th />{cols.map((c) => <th key={c.key}>{c.head}</th>)}</tr>
               <tr className="gx-edit-allrow"><th>All rows</th>{cols.map((c) => <td key={c.key}><SetAll col={c} onSet={(v) => setDraft((d) => setColumn(d, items, c, v))} /></td>)}</tr>
             </thead>
             {one ? (
