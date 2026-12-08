@@ -11,7 +11,8 @@
 // Cells not saved turn red with the reason under the grid. Edit selection: the selected rows x columns open in a panel,
 // change them there (a whole column at once, or one by one, or paste a block from Excel) and put them back in one step
 // (one undo). One row opens whole: double-click its row number, or "Edit row" / Ctrl+E on any of its cells.
-// Right-click: Copy, Cut, Paste, Edit, Add a row, Duplicate, Clear - as in Excel (the keys work too); "+ Row" adds one. Same props as the older Sheet:
+// Right-click: Copy, Cut, Paste, Edit, Add a row, Duplicate, Clear - as in Excel (the keys work too); "+ Row" adds one.
+// New rows are drafts: tinted, kept on this browser, sent through onAdd only on Save (Ctrl+S) - the service gives the number. Same props as the older Sheet:
 //   <DataGrid columns={[{ key, head, type: text|long|number|money|date|time|select, options, readOnly, width }]}
 //     rows={list} rowKey={(r) => r.id} onSave={(row, key, value) => item?} onAdd={(values) => item} label="Jobs" noun="jobs"
 //     describe={(row) => row.job_no} side={<aside …/>} />     describe: how a row is named in Edit selection; side: a panel beside the grid
@@ -29,6 +30,7 @@ import { asText, copyOf, toClear } from "./clip.js";
 import { ColumnMenu } from "./ColumnMenu.jsx";
 import { ContextMenu } from "./ContextMenu.jsx";
 import { EditSelection, labeller } from "./EditSelection.jsx";
+import { DraftBar } from "./DraftBar.jsx";
 import { Footer } from "./Footer.jsx";
 import { grouped, isHead } from "./groups.js";
 import { QuickBar } from "./QuickBar.jsx";
@@ -36,7 +38,7 @@ import { counts as quickCounts, passes } from "./quick.js";
 import { snapshot, withView, without } from "./views.js";
 import { OwnColumn } from "./OwnColumn.jsx";
 import { ownColumns } from "./ownColumns.js";
-import { arrange, loadPrefs, moved, savePrefs } from "./prefs.js";
+import { arrange, loadDrafts, loadPrefs, moved, saveDrafts, savePrefs } from "./prefs.js";
 import { EditQueue } from "./saver.js";
 import { rangeStats, totals } from "./stats.js";
 import { editable as editableOf, positions, tsv } from "./selection.js";
@@ -59,7 +61,7 @@ const NO_SHARED = { list: [], canSet: false, save: async () => {} }, NONE = [], 
 
 export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, readOnly = false, label = "Grid", noun = "rows", height, describe, side = null,
   quick = NONE, initialQuick = NOTHING, groupable = NONE, groupNote = null, rowTone = null, actions = NONE, shared = NO_SHARED, load = openEngine }) {
-  const store = useMemo(() => new RowStore(rows, rowKey), []);                  // eslint-disable-line react-hooks/exhaustive-deps -- opens once (see above)
+  const store = useMemo(() => new RowStore(rows, rowKey, { kept: loadDrafts(slug(label)), keep: (d) => saveDrafts(slug(label), d) }), []); // eslint-disable-line react-hooks/exhaustive-deps -- opens once (see above)
   const [version, setVersion] = useState(0);
   const [marks, setMarks] = useState([]);
   const queue = useMemo(() => new EditQueue({ store, onSave, onAdd, onMarks: setMarks }), [store]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,7 +71,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const [menu, setMenu] = useState(null), [ownAt, setOwnAt] = useState(null), [range, setRange] = useState(null);
   const [picked, setPicked] = useState(null), [editing, setEditing] = useState(null);
   const [quickOn, setQuickOn] = useState(initialQuick), [groupBy, setGroupBy] = useState(""), [folded, setFolded] = useState(() => new Set());
-  const [current, setCurrent] = useState(""), [ctx, setCtx] = useState(null);
+  const [current, setCurrent] = useState(""), [ctx, setCtx] = useState(null), [savingNew, setSavingNew] = useState(false);
   const api = useRef(null);
   useEffect(() => store.subscribe(setVersion), [store]);
   useEffect(() => { let gone = false; load().then((m) => { if (!gone) setEngine(m); }, (e) => { if (!gone) setFailed(e?.message || "The grid could not open"); }); return () => { gone = true; }; }, [load]);
@@ -94,7 +96,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
     const col = shown[c], row = rowAt(r);
     if (!col || !row) return engine.cellOf({ type: "text" }, "", { readOnly: true });
     const lock = readOnly || col.readOnly || row.readOnly || (row.draft ? !canAdd || (col.own && !col.formula) : !editable && !(col.own && !col.formula));
-    return engine.cellOf(col, valueOf(row, col), { readOnly: lock, mark: queue.markOf(keyOf(row), col.key)?.kind, tone: rowTone && !row.draft ? rowTone(row) : "" });
+    return engine.cellOf(col, valueOf(row, col), { readOnly: lock, mark: queue.markOf(keyOf(row), col.key)?.kind, tone: row.draft ? "draft" : rowTone ? rowTone(row) : "" });
   }, [shown, lines, rowAt, engine, queue, keyOf, readOnly, editable, canAdd, rowTone, noun, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const fold = (r) => {
     const line = lines[r];
@@ -123,7 +125,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
       if (!canAdd) return;
       const values = {};
       cells.forEach((raw, j) => { const col = shown[c0 + j]; const p = col && !col.own && !col.readOnly ? parseEdit(col, raw) : null; if (p?.ok && p.value !== "") values[col.key] = p.value; });
-      if (Object.keys(values).length) queue.adding(store.addDraft(values));
+      if (Object.keys(values).length) store.addDraft(values);
     });
   };
   const onRange = (rg) => {
@@ -155,7 +157,8 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   const keys = (e) => {
     if (!(e.ctrlKey || e.metaKey) || typing(e.target)) return;
     const k = e.key.toLowerCase();
-    if (k === "e" && editable && pos && cells) { e.preventDefault(); openEdit(); return; }
+    if (k === "s") { e.preventDefault(); saveNew(); return; }
+    if (k === "e" && (editable || canAdd) && pos && cells) { e.preventDefault(); openEdit(); return; }
     if (k === "z" && !e.shiftKey) { e.preventDefault(); queue.undo(); } else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); queue.redo(); }
   };
   const saveOwn = (col) => { setPrefs({ own: prefs.own.some((o) => o.key === col.key) ? prefs.own.map((o) => (o.key === col.key ? col : o)) : [...prefs.own, col] }); setOwnAt(null); };
@@ -169,14 +172,16 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
   };
   const everyCol = shown.map((_, i) => i);
   const openEdit = () => (cells === 1 ? openRows(pos.rows, everyCol) : openRows(pos.rows, pos.cols));     // one cell: its whole row
-  const openRow = (r) => { if (editable && rowAt(r)) openRows([r], everyCol); };
+  const openRow = (r) => { const row = rowAt(r); if (row && (row.draft ? canAdd : editable)) openRows([r], everyCol); };
+  const drafts = store.drafts();
+  const saveNew = async () => { if (!drafts.length || savingNew) return; setSavingNew(true); try { await queue.saveDrafts(); } finally { setSavingNew(false); } };
 
   // the right-click menu: on the selection when the click is inside it, else on the cell clicked
   const target = (c, r) => (pos && pos.rows.includes(r) && pos.cols.includes(c) ? pos : { rows: [r], cols: [c] });
   const rowsOf = (t) => t.rows.map(rowAt).filter(Boolean), colsOf = (t) => t.cols.map((i) => shown[i]).filter(Boolean);
   const write = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
   const clear = (t) => queue.editMany(toClear(rowsOf(t), colsOf(t)).map(({ row, col }) => ({ rowKey: keyOf(row), key: col.key, value: "" })));
-  const addRow = (values = {}) => { const id = store.addDraft(values); if (Object.keys(values).length) queue.adding(id); setTimeout(() => api.current?.go(0, lines.length), 0); };
+  const addRow = (values = {}) => { store.addDraft(values); setTimeout(() => api.current?.go(0, lines.length), 0); };
   const menuItems = (t) => {
     const many = rowsOf(t).length, cellsN = t.rows.length * t.cols.length;
     const no = (why) => (editable ? "" : why);
@@ -205,11 +210,12 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
         groupable={groupable.map((k) => all.find((c) => c.key === k)).filter(Boolean)} groupBy={groupBy} onGroup={(k) => { setGroupBy(k); setFolded(new Set()); }}
         views={{ mine: prefs.views || [], shared: shared.list, canShare: shared.canSet, current, onOpen: openView, onSave: saveView, onRemove: removeView }}
         actions={actions.map((a) => ({ ...a, run: () => a.run(grid) }))} onAddRow={canAdd ? () => addRow() : null} />
+      <DraftBar count={drafts.length} saving={savingNew} noun={noun} onSave={saveNew} onDiscard={() => queue.discard()} />
       <QuickBar groups={quick} on={quickOn} counts={qCounts} onChange={(n) => { setQuickOn(n); setCurrent(""); }} />
       <div className={`gx-grid-main ${side ? "with-side" : ""}`}>
       <div className="gx-grid-box" style={height ? { height } : undefined}>
         {failed ? <p className="gx-grid-msg">{failed}</p> : !engine ? <p className="gx-grid-msg muted">Opening…</p> : (
-          <engine.GridView columns={shown} count={lines.length} cellAt={cellAt} onCellClick={(c, r) => fold(r)} onOpenRow={editable ? openRow : undefined}
+          <engine.GridView columns={shown} count={lines.length} cellAt={cellAt} onCellClick={(c, r) => fold(r)} onOpenRow={editable || canAdd ? openRow : undefined}
             onContext={(c, r, x, y) => { if (rowAt(r) || isHead(lines[r])) setCtx({ x, y, t: target(c, r) }); }} rowHeight={prefs.dense ? 28 : 34} onEdits={onEdits} onPasteBlock={onPasteBlock}
             onAppend={canAdd ? () => queue.store.addDraft() : undefined} freeze={prefs.freeze} api={api} readOnly={readOnly && !prefs.own.length}
             onHeaderMenu={(c, b) => setMenu({ c, at: { x: b.x, y: b.y + b.height } })} onRange={onRange} onSelect={setPicked}
@@ -217,7 +223,7 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
       </div>
       {typeof side === "function" ? side(store.rows) : side}
       </div>
-      <Footer shown={view.length} total={store.rows.length} noun={noun} sums={sums} columns={all} range={range} readOnly={readOnly}
+      <Footer shown={view.length} total={store.rows.length} noun={noun} sums={sums} columns={all} range={range} readOnly={readOnly} waiting={drafts.length}
         marks={marks.map((m) => ({ ...m, label: rowLabel(m.rowKey) }))} onGo={go} />
       {menuCol ? <ColumnMenu col={menuCol} at={menu.at} rows={store.rows} get={valueOf} sort={sort} filter={filters[menuCol.key]}
         onSort={(s) => { setSort(s); setMenu(null); }} onFilter={(f) => { setFilters((o) => { const n = { ...o }; if (f) n[menuCol.key] = f; else delete n[menuCol.key]; return n; }); setMenu(null); }}

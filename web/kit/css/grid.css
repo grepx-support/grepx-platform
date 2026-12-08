@@ -105,3 +105,7 @@
 .gx-timepick { min-width: 180px; }
 .gx-timein { position: relative; display: block; }
 .gx-timein .gx-times { position: absolute; z-index: 3; left: 0; right: 0; top: calc(100% + 2px); background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
+
+/* rows being added, waiting for Save (DraftBar) */
+.gx-draft-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin: 4px 0; border: 1px solid var(--line, #e5e7eb);
+  border-left: 3px solid var(--primary, #2563eb); border-radius: 6px; background: var(--card, #fff); font-size: 13px; }

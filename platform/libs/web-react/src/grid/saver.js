@@ -4,7 +4,7 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 // Every edit in a grid saved to its item through the page's own calls - onSave(row, key, value) for an item's cell,
-// onAdd(values) for a row being added - one at a time per row, in order. While saving a cell is marked "saving"; a
+// onAdd(values) for a row being added, only when the person presses Save (saveDrafts) - one at a time per row, in order. While saving a cell is marked "saving"; a
 // refusal keeps what was typed, marks the cell with the service's reason; a row being added that the service does not
 // take yet is marked "needs" with why (it is tried again with each cell filled). Undo / redo go back through the same saves.
 const why = (err) => String(err?.message || err || "not saved").slice(0, 200);
@@ -44,7 +44,7 @@ export class EditQueue {
     const before = row[key];
     this.store.patch(rowKey, { [key]: value });
     if (record) { this.past.push({ rowKey, key, before, after: value }); this.future = []; }
-    if (row.draft && !this.store.alias.has(rowKey)) return this.adding(rowKey);
+    if (row.draft && !this.store.alias.has(rowKey)) return Promise.resolve();   // a draft waits for Save
     this.mark(rowKey, key, { kind: "saving" });
     const n = ++this.count;
     this.latest.set(`${this.store.realKey(rowKey)}|${key}`, n);
@@ -64,6 +64,10 @@ export class EditQueue {
     for (const [id, m] of this.latest) if (m > n && id.startsWith(`${k}|`)) { const f = id.slice(k.length + 1); out[f] = row[f]; }
     return out;
   }
+
+  /** Save: every row being added goes to the service; refused ones stay drafts, marked with why. */
+  saveDrafts() { return Promise.all(this.store.drafts().map((id) => this.adding(id))); }
+  discard() { for (const id of this.store.drafts()) this.clear(id); this.past = this.past.filter((e) => !(e.many || [e]).some((x) => this.store.get(x.rowKey)?.draft)); this.store.discard(); }
 
   adding(id) {
     return this.chain(id, async () => {

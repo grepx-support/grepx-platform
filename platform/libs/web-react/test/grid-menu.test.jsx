@@ -72,6 +72,11 @@ describe("the grid's menu", () => {
     await act(async () => { grid.p.onContext(1, 0, 100, 100); });
     expect(screen.getByText("Edit 2 rows…")).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByText("Duplicate 2 rows")); });
+    expect(onAdd).not.toHaveBeenCalled();                                             // copies wait for Save; the service gives the number
+    await act(async () => { grid.p.onOpenRow(3); });                                  // a copy opens as a form (double-click its row number)
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByText("Cancel")); });
+    await act(async () => { fireEvent.click(screen.getByText("Save 2 new jobs")); });
     expect(onAdd.mock.calls.map(([v]) => v)).toEqual([{ driver: "d1", time: "08:00", amt: 1250 }, { driver: "d2", time: "14:00", amt: 20 }]);
     await act(async () => { grid.p.onSelect({ ranges: [{ x: 1, y: 0, width: 1, height: 1 }], rows: [], columns: [] }); });
     await act(async () => { grid.p.onContext(3, 1, 100, 100); });                   // outside the selection: that cell only

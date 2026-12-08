@@ -7,7 +7,7 @@
 // in order with undo, a pasted block past the end adding rows, totals and selection figures, own columns. The canvas
 // engine is faked: the props it is given are checked and its edits sent as it would.
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { distinct, filterText, viewOf } from "../src/grid/view.js";
 import { display, parseEdit } from "../src/grid/cells.js";
@@ -77,19 +77,36 @@ describe("saving", () => {
     await q.undo();
     expect(store.get("a").amt).toBe(80);
   });
-  it("a new row is offered as cells are filled until the service takes it; later edits go to the item", async () => {
+  it("a new row waits for Save; one the service refuses stays a draft with why; later edits go to the item", async () => {
     const store = new RowStore([], (r) => r.id);
     const onAdd = vi.fn(async (v) => { if (!v.driver) throw new Error("Pick a driver"); return { id: "z", ...v }; });
     const onSave = vi.fn(async (row, key, value) => ({ ...row, [key]: value }));
     const q = new EditQueue({ store, onSave, onAdd });
     const id = store.addDraft();
     await q.edit(id, "name", "Run");
+    expect(onAdd).not.toHaveBeenCalled();                                          // nothing new reaches the service before Save
+    await q.saveDrafts();
     expect(q.markOf(id)).toMatchObject({ kind: "needs", text: "Pick a driver" });
     await q.edit(id, "driver", "d1");
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    await q.saveDrafts();
     expect(store.get(id)).toEqual({ id: "z", name: "Run", driver: "d1" });
+    expect(store.drafts()).toEqual([]);
     await q.edit(id, "amt", 5);
     expect(onSave).toHaveBeenCalledWith({ id: "z", name: "Run", driver: "d1", amt: 5 }, "amt", 5);
     expect(onAdd).toHaveBeenCalledTimes(2);
+  });
+  it("drafts are kept (a reload brings them back) and Discard drops them", async () => {
+    let kept = [];
+    const store = new RowStore([{ id: "a" }], (r) => r.id, { keep: (d) => { kept = d; } });
+    const q = new EditQueue({ store, onSave: vi.fn(), onAdd: vi.fn() });
+    const id = store.addDraft({ name: "Copy" });
+    await q.edit(id, "amt", 7);
+    expect(kept).toEqual([{ name: "Copy", amt: 7 }]);
+    const again = new RowStore([{ id: "a" }], (r) => r.id, { kept });
+    expect(again.drafts().map((d) => again.draftValues(d))).toEqual([{ name: "Copy", amt: 7 }]);
+    q.discard();
+    expect([store.rows.length, kept, q.past.length]).toEqual([1, [], 0]);
   });
 });
 
@@ -125,6 +142,9 @@ describe("DataGrid", () => {
     await act(async () => { grid.p.onEdits([{ col: 2, row: 0, raw: "lots" }]); await new Promise((r) => setTimeout(r, 10)); });
     expect(screen.getByText(/"lots" is not a number/)).toBeTruthy();
     await act(async () => { grid.p.onPasteBlock([0, 2], [["late", "", "5"], ["New A", "Ali", "10"], ["New B", "Tiger", "20"]]); await new Promise((r) => setTimeout(r, 20)); });
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(grid.p.cellAt(0, 3)).toMatchObject({ tone: "draft" });
+    await act(async () => { fireEvent.click(screen.getByText("Save 2 new jobs")); await new Promise((r) => setTimeout(r, 20)); });
     expect(onAdd.mock.calls.map((c) => c[0])).toEqual([{ name: "New A", driver: "d2", amt: 10 }, { name: "New B", driver: "d1", amt: 20 }]);
     expect(grid.p.count).toBe(5);
     expect(screen.getByText("5")).toBeTruthy();

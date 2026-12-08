@@ -53,6 +53,7 @@ const READ_ONLY = { bgCell: "rgba(100, 116, 139, 0.06)" };
 const MARK = { bad: { bgCell: "rgba(220, 38, 38, 0.12)" }, needs: { bgCell: "rgba(234, 88, 12, 0.12)" }, saving: { bgCell: "rgba(234, 179, 8, 0.12)" } };   // light and dark alike
 const RIGHT = new Set(["money", "number"]);
 const TONE = { warn: { bgCell: "rgba(234, 179, 8, 0.10)" }, bad: { bgCell: "rgba(220, 38, 38, 0.08)" }, good: { bgCell: "rgba(22, 163, 74, 0.07)" },
+  draft: { bgCell: "rgba(37, 99, 235, 0.07)" },
   muted: { textDark: "rgba(100, 116, 139, 0.95)" } };                                           // a row's tint (rowTone), light and dark alike
 const HEAD = { bgCell: "rgba(100, 116, 139, 0.12)", baseFontStyle: "600 13px" };                 // a group's heading line
 

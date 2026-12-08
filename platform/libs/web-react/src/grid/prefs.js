@@ -16,6 +16,15 @@ export function savePrefs(name, prefs, store = globalThis.localStorage) {
   try { store?.setItem(PREFIX + name, JSON.stringify(prefs)); } catch { /* storage full or blocked: kept for this visit */ }
 }
 
+/** Rows being added and not saved yet (their values), kept on this browser per grid so a reload does not lose them. */
+export function loadDrafts(name, store = globalThis.localStorage) {
+  try { const d = JSON.parse(store?.getItem(`${PREFIX}${name}.drafts`) || "[]"); return Array.isArray(d) ? d : []; } catch { return []; }
+}
+
+export function saveDrafts(name, drafts, store = globalThis.localStorage) {
+  try { if (drafts.length) store?.setItem(`${PREFIX}${name}.drafts`, JSON.stringify(drafts)); else store?.removeItem(`${PREFIX}${name}.drafts`); } catch { /* kept for this visit */ }
+}
+
 /** The columns shown, in the person's order (new columns at their place in the page's order), hidden ones left out. */
 export function arrange(columns, prefs) {
   const at = new Map(prefs.order.map((k, i) => [k, i]));

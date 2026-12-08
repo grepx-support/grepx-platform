@@ -5,16 +5,19 @@
  */
 // The rows a grid holds: the page's items plus rows being added (drafts, "new-1"...), found by key; a change makes a new
 // row object (so cached formula results follow it) and tells the grid to draw again. A draft that the service accepted
-// becomes its item, and its old key keeps pointing at it (edits still queued for it go to the item).
+// becomes its item, and its old key keeps pointing at it (edits still queued for it go to the item). Drafts are held here
+// (and on this browser, via keep) until the person presses Save - nothing new reaches the service before that.
 export class RowStore {
-  constructor(rows, rowKey) {
+  constructor(rows, rowKey, { kept = [], keep = () => {} } = {}) {
     this.rowKey = rowKey;
+    this.keep = keep;
     this.rows = rows.slice();
     this.alias = new Map();
     this.seq = 0;
     this.version = 0;
     this.subs = new Set();
     this.index = null;
+    for (const values of kept) this.rows.push({ ...values, draft: `new-${++this.seq}` });
   }
 
   keyOf(r) { return r.draft || String(this.rowKey(r)); }
@@ -36,6 +39,9 @@ export class RowStore {
   }
   draftValues(id) { const { draft, ...values } = this.get(id) || {}; void draft; return Object.fromEntries(Object.entries(values).filter(([, v]) => v !== "" && v !== null && v !== undefined)); }
 
-  bump() { this.version++; this.subs.forEach((f) => f(this.version)); }
+  drafts() { return this.rows.filter((r) => r.draft && !this.alias.has(r.draft)).map((r) => r.draft); }
+  discard(ids = this.drafts()) { const gone = new Set(ids); this.rows = this.rows.filter((r) => !gone.has(r.draft)); this.index = null; this.bump(); }
+
+  bump() { this.keep(this.drafts().map((id) => this.draftValues(id)).filter((v) => Object.keys(v).length)); this.version++; this.subs.forEach((f) => f(this.version)); }
   subscribe(f) { this.subs.add(f); return () => this.subs.delete(f); }
 }

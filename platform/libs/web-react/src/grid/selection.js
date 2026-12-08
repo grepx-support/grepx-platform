@@ -24,7 +24,7 @@ export function positions({ ranges = [], rows = [], columns = [] } = {}, { count
 }
 
 export const editableCol = (col) => !!col && !col.readOnly && !col.formula && !col.own;
-export const editableRow = (row) => !!row && !row.readOnly && !row.draft;
+export const editableRow = (row) => !!row && !row.readOnly;                    // drafts too: edited in place until Save
 
 /** Positions -> {items: [row], cols: [col], skippedRows, skippedCols}. rowAt(i): the row at view position i. */
 export function editable(pos, { rowAt, shown }) {
