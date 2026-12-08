@@ -4,7 +4,7 @@
 
 """What an uploaded sheet would change, pure: rows with no ID are new, rows whose cells differ are changed (field by
 field, old -> new), Delete? = Yes deletes; a row missing from the file is left alone. A changed row whose record was
-changed in the app after the export (its stamp moved) is a clash - shown, not applied. Bad cells, unknown IDs and edits
+changed in the app after the export (its fingerprint moved) is a clash - shown, not applied. Bad cells, unknown IDs and edits
 to read-only sheets are errors on their row; the other rows still count.
 
 compare(sheet, records, grid) -> {"sheet", "added": [{row, label, values}], "changed": [{row, id, label, stamp, clash,
@@ -97,7 +97,7 @@ def compare(sheet: Sheet, records: list[dict], grid: list[list]) -> dict:
             err(i, f"{label}: {sheet.name} is read only - change it in the app")
             continue
         stamp = str(cell(row, STAMP) or "")
-        out["changed"].append({"row": i, "id": rid, "label": label, "stamp": stamp, "clash": bool(stamp) and stamp != str(rec.get(sheet.stamp) or ""),
+        out["changed"].append({"row": i, "id": rid, "label": label, "stamp": stamp, "clash": bool(stamp) and stamp != sheet.stamp_of(rec),
                                "changes": changes})
     return out
 

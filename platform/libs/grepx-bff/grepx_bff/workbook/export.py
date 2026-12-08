@@ -71,7 +71,7 @@ def _sheet(ws, sheet: Sheet, rows: list[dict], lists, at: int) -> int:
     for cell in ws[1]:
         cell.font, cell.fill = Font(bold=True), HEAD
     for r in rows:
-        ws.append([str(r.get(sheet.key) or ""), str(r.get(sheet.stamp) or ""), *(to_cell(c, r.get(c.field)) for c in sheet.columns),
+        ws.append([str(r.get(sheet.key) or ""), sheet.stamp_of(r), *(to_cell(c, r.get(c.field)) for c in sheet.columns),
                    *([] if len(heads) == len(sheet.columns) + 2 else [None])])
     ws.freeze_panes = "C2"
     ws.auto_filter.ref = f"A1:{get_column_letter(len(heads))}{max(1, len(rows) + 1)}"

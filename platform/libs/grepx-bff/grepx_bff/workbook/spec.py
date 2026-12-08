@@ -12,6 +12,8 @@ or changes one with the fields typed - through the product's own checks, so an i
 screens; delete(k, key). A sheet without save is read-only (money documents): exported, never imported."""
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Optional
 
@@ -41,7 +43,6 @@ class Sheet:
     save: Optional[Callable[[Any, dict, Optional[dict]], Any]] = None
     delete: Optional[Callable[[Any, str], Any]] = None
     perms: tuple[str, ...] = ()
-    stamp: str = "updated_at"                       # changes when the record changes: a row edited since export is a clash
     label: Optional[Callable[[dict], str]] = None   # how a row is named in the preview (default: its first column)
     help: str = ""
 
@@ -54,6 +55,12 @@ class Sheet:
             return self.label(row)
         first = self.columns[0].field if self.columns else self.key
         return str(row.get(first) or row.get(self.key) or "")
+
+    def stamp_of(self, row: dict) -> str:
+        """A fingerprint of the row's columns: it moves when the record changes - a row edited in the app after the
+        export is a clash, and the next export takes only the rows whose fingerprint moved."""
+        raw = json.dumps([row.get(c.field) for c in self.columns], sort_keys=True, default=str)
+        return hashlib.sha1(raw.encode()).hexdigest()[:12]
 
     def visible_to(self, k) -> bool:
         return not self.perms or any(k.can(p) for p in self.perms)

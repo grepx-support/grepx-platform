@@ -13,6 +13,7 @@ On a yes (approvals inbox), the changes are applied row by row through each shee
 from __future__ import annotations
 
 import base64
+import json
 import logging
 import secrets
 from datetime import datetime, timezone
@@ -45,11 +46,8 @@ def _file(data: bytes, name: str) -> Response:
 
 
 def marks_of(rows_by_sheet: list[tuple], old: dict) -> dict:
-    """The newest change stamp per sheet, so the next export can take only what changed after it."""
-    out = dict(old)
-    for s, rows in rows_by_sheet:
-        out[s.name] = max([str(r.get(s.stamp) or "") for r in rows] + [old.get(s.name, "")])
-    return out
+    """Each row's fingerprint per sheet as exported, so the next export can take only the rows new or changed since."""
+    return old | {s.name: {str(r.get(s.key)): s.stamp_of(r) for r in rows} for s, rows in rows_by_sheet}
 
 
 def snapshot(book: Book, k, by: str = "", changes: bool = False) -> tuple[str, bytes]:
@@ -59,17 +57,19 @@ def snapshot(book: Book, k, by: str = "", changes: bool = False) -> tuple[str, b
     if not sheets:
         raise ApiError("FORBIDDEN", 403)
     shelf = Shelf(k.gw.storage, k.tenant, "exports")
-    last = next(iter(shelf.index()), {}).get("marks") or {}
-    since = last if changes and last else {}
+    raw = shelf.get("marks.json")
+    last = json.loads(raw) if raw else {}
+    since = last if changes and last.get("_at") else {}
     every = [(s, s.rows(k)) for s in sheets]
-    taken = [(s, [r for r in rows if str(r.get(s.stamp) or "") > since[s.name]]) if since.get(s.name) else (s, rows) for s, rows in every]
+    taken = [(s, [r for r in rows if since[s.name].get(str(r.get(s.key))) != s.stamp_of(r)]) if s.name in since else (s, rows) for s, rows in every]
     at = _now()
     when = at.replace("T", " ")[:16] + " UTC"
     data = xl.build(book.product, taken, when, by or str(k.name or ""), since=since.get("_at", "") if since else "")
+    k.gw.storage.put(shelf._key("marks.json"), json.dumps(marks_of(every, last) | {"_at": when}).encode(), "application/json")
     kind = "changes" if since else "all"
     name = f"{book.product}-{at[:10]}-{at[11:13]}{at[14:16]}{at[17:19]}-{kind}.xlsx"
-    shelf.put(name, data, {"at": at, "by_name": by or k.name, "size": len(data), "kind": kind, "rows": sum(len(r) for _, r in taken),
-                           "marks": marks_of(every, {}) | {"_at": when}}, book.keep_exports, XLSX)
+    shelf.put(name, data, {"at": at, "by_name": by or k.name, "size": len(data), "kind": kind, "rows": sum(len(r) for _, r in taken)},
+              book.keep_exports, XLSX)
     return name, data
 
 

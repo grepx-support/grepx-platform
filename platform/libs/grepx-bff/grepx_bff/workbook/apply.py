@@ -34,7 +34,7 @@ def apply(book: Book, k, diffs: list[dict]) -> dict:
             rec = current.get(x["id"])
             if rec is None:
                 failed.append({**where(x), "why": "not in the app any more"})
-            elif x["clash"] or (x.get("stamp") and x["stamp"] != str(rec.get(sheet.stamp) or "")):
+            elif x["clash"] or (x.get("stamp") and x["stamp"] != sheet.stamp_of(rec)):
                 skipped.append({**where(x), "why": "changed in the app after the export - export again and redo this row"})
             else:
                 try:

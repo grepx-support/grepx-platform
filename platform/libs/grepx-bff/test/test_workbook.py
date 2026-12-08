@@ -92,7 +92,6 @@ def test_export_edit_import_apply():
     inv = compare(sheets[1], sheets[1].rows(k), grids["Invoices"])
     assert counts(inv)["errors"] == 1 and "read only" in inv["errors"][0]["text"] and not inv["changed"]
 
-    db["drivers"]["d1"]["updated_at"] = "1"
     result = apply(book, k, [dd])
     assert [d["what"] for d in result["done"]] == ["added", "changed", "deleted"] and not result["failed"]
     assert db["drivers"]["d1"]["pay"] == 162550 and db["drivers"]["d1"]["type"] == "t2" and "d2" not in db["drivers"]
@@ -103,7 +102,7 @@ def test_a_row_changed_in_the_app_after_export_is_a_clash_and_skipped():
     s = book.mine(k)[0]
     data = build("fleetwise", [(s, s.rows(k))], "now", "Owner")
     grids = edited(data, lambda wb: wb["Drivers"].__setitem__("C2", "Tiger Lim"))
-    db["drivers"]["d1"]["updated_at"] = "5"                       # someone changed Tiger in the app meanwhile
+    db["drivers"]["d1"]["pay"] = 160000                           # someone changed Tiger in the app meanwhile
     dd = compare(s, s.rows(k), grids["Drivers"])
     assert dd["changed"][0]["clash"] is True
     result = apply(book, k, [dd])
@@ -138,9 +137,9 @@ def test_first_export_is_everything_then_only_what_changed():
     k = SimpleNamespace(can=lambda p: p == "fleet", tenant="t1", name="Owner", gw=SimpleNamespace(storage=Memory()))
     first, data = snapshot(book, k, changes=True)                  # nothing saved yet: everything
     assert first.endswith("-all.xlsx") and load_workbook(io.BytesIO(data))["Drivers"].max_row == 3
-    db["drivers"]["d2"]["updated_at"] = "3"
+    db["drivers"]["d2"]["name"] = "Ali Khan"
     second, data = snapshot(book, k, changes=True)
     ws = load_workbook(io.BytesIO(data))["Drivers"]
-    assert second.endswith("-changes.xlsx") and ws.max_row == 2 and ws["C2"].value == "Ali"
+    assert second.endswith("-changes.xlsx") and ws.max_row == 2 and ws["C2"].value == "Ali Khan"
     assert "changes since" in load_workbook(io.BytesIO(data))["Read me"]["A1"].value
     assert [e["kind"] for e in Shelf(k.gw.storage, "t1", "exports").index()] == ["changes", "all"]
