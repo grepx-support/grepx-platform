@@ -143,3 +143,19 @@ def test_first_export_is_everything_then_only_what_changed():
     assert second.endswith("-changes.xlsx") and ws.max_row == 2 and ws["C2"].value == "Ali Khan"
     assert "changes since" in load_workbook(io.BytesIO(data))["Read me"]["A1"].value
     assert [e["kind"] for e in Shelf(k.gw.storage, "t1", "exports").index()] == ["changes", "all"]
+
+
+def test_nightly_copy_once_a_day_per_open_business(monkeypatch):
+    from datetime import datetime
+    from grepx_bff.workbook import nightly
+    db, book, _ = world()
+    store = Memory()
+    gw = SimpleNamespace(storage=store, cfg=None, rows=lambda table: [{"_key": "t1"}, {"_key": "t2", "closed": True}])
+    monkeypatch.setattr(nightly.Roles, "of", staticmethod(lambda cfg: SimpleNamespace(staff=["staff"])))
+    monday = datetime(2026, 12, 7, 2, 5)
+    assert len(nightly.run_once(book, gw, monday)) == 1 and nightly.run_once(book, gw, monday) == []     # once a day; closed skipped
+    kinds = [e["kind"] for e in Shelf(store, "t1", "exports").index()]
+    assert kinds == ["all"]                                              # the first copy: everything
+    nightly.run_once(book, gw, datetime(2026, 12, 8, 2, 5))
+    assert [e["kind"] for e in Shelf(store, "t1", "exports").index()][0] == "changes"
+    assert nightly.next_run(datetime(2026, 12, 8, 3, 0), 2) == datetime(2026, 12, 9, 2, 5)
