@@ -12,6 +12,7 @@ from typing import Any, Optional
 from nexus_api.criteria import compile_criteria
 from nexus_api import RowField, RowStatus
 
+from .table_cache import CACHE
 from .wire import plain, quote
 
 
@@ -33,7 +34,10 @@ class Reader:
 
     def rows(self, table: str, criteria: str = "", **equals: Any) -> list[dict]:
         """The C++ nexus_server understands only `field op value` joined by AND/OR (no parentheses,
-        IN, LIKE, IS NULL, NOT). So plain equalities go to the server, the rest is applied here."""
+        IN, LIKE, IS NULL, NOT). So plain equalities go to the server, the rest is applied here. A service's own table
+        read per company comes from memory (table_cache.py)."""
+        if CACHE.serves(table, criteria, equals):
+            return CACHE.rows(self.client, table, equals, lambda tenant: self.client.select(table, f"tenant_id = {quote(tenant)}"))
         on_server = {k: v for k, v in equals.items() if server_value(v)}
         server = [f"{name} = {quote(value)}" for name, value in on_server.items()]
         local = " AND ".join(p for p in (

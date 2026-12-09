@@ -23,5 +23,8 @@ else
 fi
 log_info "2/2 database $DB"
 "$PY" prepare_db.py "$DB" "${NEXUS_USERNAME:-demo}" "${NEXUS_PASSWORD:-demo}" 2>&1 | log_each
-[ -d "$ROOT/.venv" ] && "$PY" "$ROOT/platform/tools/grepx_tools/nexus_accounts.py" 2>&1 | log_each
+# one Nexus login per service - with the workspace's own Python (it has PyYAML); Linux .venv/bin, Windows .venv/Scripts
+VPY="$ROOT/.venv/bin/python"; [ -x "$VPY" ] || VPY="$ROOT/.venv/Scripts/python.exe"
+if [ -x "$VPY" ]; then "$VPY" "$ROOT/platform/tools/grepx_tools/nexus_accounts.py" 2>&1 | log_each
+else log_warn "    no $ROOT/.venv - service logins not written (run the workspace install first)"; fi
 log_ok "nexus-server ready"

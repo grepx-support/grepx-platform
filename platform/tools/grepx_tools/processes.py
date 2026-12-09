@@ -6,13 +6,13 @@
 from __future__ import annotations
 
 import os
-import signal
 import subprocess
 import time
 from pathlib import Path
 
 from log import say
 from nexus import nexus_binary, nexus_port, nexus_up
+from spawn import alive, detached, stop_process
 from workspace import LOGS, ROOT, RUN, env, python_for, registry, targets
 
 
@@ -35,9 +35,10 @@ def pid_of(name: str) -> int | None:
         text = f.read_text().strip()
         try:
             pid = int(text)
-            os.kill(pid, 0)
-            return pid
-        except (ValueError, OSError):      # gone, or a pid file left empty (a full disk) - forget it and go on
+            if alive(pid):
+                return pid
+            raise ValueError("gone")
+        except ValueError:      # gone, or a pid file left empty (a full disk) - forget it and go on
             f.unlink(missing_ok=True)
     if name == "nexus-server":          # started some other way: find whoever listens on the Nexus port
         pid = port_owner(nexus_port())
@@ -113,7 +114,7 @@ def start(arg: str) -> None:
         else:
             log = open(LOGS / f"{name}.log", "a", encoding="utf-8")
         proc = subprocess.Popen(command, cwd=workdir, env={**env(name), **extra},
-                                stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                                stdout=log, stderr=subprocess.STDOUT, **detached())
         (RUN / f"{name}.pid").write_text(str(proc.pid))
         say("OK", name, f"started pid={proc.pid} log=logs/{name}.log")
         if name == "nexus-server":
@@ -138,14 +139,8 @@ def stop(arg: str) -> None:
                 say("WARN", name, f"port {nexus_port()} answers but its process can't be seen (other user?) - stop it as that user")
             continue
         try:
-            os.kill(pid, signal.SIGTERM)
-            for _ in range(50):                      # up to 5 s for a clean shutdown
-                time.sleep(0.1)
-                os.kill(pid, 0)
-            os.kill(pid, signal.SIGKILL)
-            say("WARN", name, f"pid {pid} ignored SIGTERM - killed")
-        except ProcessLookupError:
-            pass
+            if stop_process(pid):
+                say("WARN", name, f"pid {pid} did not stop when asked - killed")
         except PermissionError:
             say("ERROR", name, f"no permission to stop pid {pid}")
             continue

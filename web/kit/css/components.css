@@ -100,6 +100,7 @@ a.kit-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 
 .kit-empty { text-align: center; padding: 30px 16px; color: var(--muted); } .kit-empty .kit-icon { color: var(--area, var(--primary)); opacity: .8; }
 .kit-empty h3 { color: var(--ink); margin: 8px 0 4px; }
+.kit-empty p { max-width: 62ch; margin-inline: auto; }   /* a sentence, not a banner across a wide screen */
 .kit-progress { position: relative; height: 22px; border-radius: 99px; background: var(--bg-2); overflow: hidden; }
 .kit-progress i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--area, var(--primary)), color-mix(in srgb, var(--area, var(--primary)) 60%, #fff)); transition: width .6s ease; }
 .kit-progress.done i { background: linear-gradient(90deg, var(--good), color-mix(in srgb, var(--good) 60%, #fff)); }
@@ -221,3 +222,89 @@ a.kit-hit > rect[rx] { transition: opacity .15s; } a.kit-hit:hover > rect[rx] { 
 .kit-state.warn { color: var(--warn); background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
 .kit-state.bad { color: var(--bad); background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
 .kit-state.muted { color: var(--muted); }
+/* A segmented switch (one of a few: Employee / Intern, a list's filter) - links or buttons; the chosen one is .on or aria-pressed / aria-checked */
+.kit-seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.kit-seg > a, .kit-seg > button { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: none; color: var(--ink-2, var(--ink)); text-decoration: none; font: 600 13px/1 inherit; cursor: pointer; }
+.kit-seg > a:hover, .kit-seg > button:hover { color: var(--ink); background: color-mix(in srgb, var(--card) 70%, transparent); }
+.kit-seg > .on, .kit-seg > [aria-pressed="true"], .kit-seg > [aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.kit-seg > :focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+
+/* Approvals (web-react pages/Approvals.jsx): one card per request, its lines, then the yes / no row. */
+.k-approval { margin-bottom: 12px; } .k-approval h2 { margin: 0 0 2px; font-size: 1.05rem; }
+.k-approval-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 14px; margin: 10px 0; }
+.k-approval-lines dt { color: var(--muted); font-size: 12px; text-transform: capitalize; } .k-approval-lines dd { margin: 2px 0 0; font-weight: 600; }
+.k-approval-amount { color: var(--muted); font-weight: 500; margin-left: 6px; }
+.k-drop { display: block; border: 1.5px dashed var(--line); border-radius: var(--radius-sm); padding: 14px; text-align: center; color: var(--muted); cursor: pointer; }
+.k-drop.over, .k-drop:hover { border-color: var(--primary); color: var(--ink); } .k-drop input { display: none; }
+.k-approval .row > input { flex: 1 1 220px; } .k-approval .row > .btn { flex: none; }
+
+/* Helpdesk: a ticket card on the board, the conversation in its drawer (asker left, HR right) */
+.k-ticketcard { display: grid; gap: 4px; width: 100%; text-align: left; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.k-ticket { display: grid; gap: 12px; }
+.k-thread { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.k-thread li { max-width: 85%; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--card-2); border: 1px solid var(--line); }
+.k-thread li.desk { justify-self: end; background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+.k-thread p { margin: 2px 0 0; white-space: pre-wrap; }
+
+/* Attendance: the team month grid, my month as day tiles, state codes */
+.k-monthnav { align-items: center; gap: 8px; }
+.k-legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); }
+.k-att { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; font: 600 11px var(--font); color: var(--muted); cursor: pointer; font-style: normal; }
+.k-att:hover { border-color: var(--line); }
+.k-att.good, .k-attday.good { background: var(--good-bg); color: var(--good); } .k-att.warn, .k-attday.warn { background: var(--warn-bg); color: var(--warn); }
+.k-att.bad, .k-attday.bad { background: var(--bad-bg); color: var(--bad); } .k-att.info, .k-attday.info { background: var(--info-bg); color: var(--info); }
+.k-att.fixed { box-shadow: inset 0 -2px 0 currentColor; }
+.k-attgrid-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.k-attgrid { border-collapse: collapse; font-size: 12px; }
+.k-attgrid th, .k-attgrid td { padding: 3px 2px; text-align: center; border-bottom: 1px solid var(--line); }
+.k-attgrid tbody th { position: sticky; left: 0; background: var(--card); text-align: left; padding: 6px 10px; white-space: nowrap; font-weight: 500; }
+.k-attgrid .we { background: var(--bg-2); }
+.k-attcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.k-attday { display: grid; gap: 2px; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
+.k-attday.we { background: var(--bg-2); } .k-attday b { font-size: 15px; }
+
+/* Customisable home (web-react HomeBoard): tiles on a 3-column grid, s / m / l = 1 / 2 / 3 columns */
+.k-home-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin: -6px 0 12px; }
+.k-home-bar .kit-chips { margin-right: auto; align-items: center; }
+.k-home-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.k-tile { grid-column: span 1; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.k-tile.size-m { grid-column: span 2; } .k-tile.size-l { grid-column: 1 / -1; }
+.k-tile > header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--muted); }
+.k-tile > header h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.k-tile > header a { color: inherit; text-decoration: none; } .k-tile > header a:hover h2 { color: var(--primary); }
+.k-tile-tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.k-tile-grip { cursor: grab; display: inline-grid; place-items: center; color: var(--muted); touch-action: none; }
+.k-tile.editing { border-style: dashed; } .k-tile.over { box-shadow: inset 0 0 0 2px var(--primary); } .k-tile.lifted { box-shadow: var(--shadow-lg); opacity: .9; }
+.k-tile .kit-kpis { margin-bottom: 0; }
+@media (max-width: 900px) { .k-home-grid { grid-template-columns: 1fr; } .k-tile.size-m, .k-tile.size-l { grid-column: auto; } }
+.kit-deveryone { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; margin: 0 0 8px; border: 1px dashed var(--line); border-radius: var(--radius-sm, 8px); background: color-mix(in srgb, var(--primary) 4%, var(--card)); font-size: 13px; }
+.kit-deveryone > b { display: inline-flex; gap: 4px; align-items: center; margin-right: 4px; }
+/* SidePanel (web-react side/): widgets beside a page's main work; the admin chooses them for everyone */
+.k-side { display: flex; flex-direction: column; gap: 10px; width: 280px; max-height: calc(100vh - 220px); overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius, 12px); background: var(--card); font-size: 13px; }
+.k-side.folded { width: auto; padding: 6px; }
+.k-side-head { display: flex; align-items: center; gap: 6px; }
+.k-side-w h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+.k-side-w + .k-side-w { padding-top: 10px; border-top: 1px solid var(--line); }
+.k-side-choose ul { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.k-side-choose li { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.k-side-choose li label { display: flex; align-items: center; gap: 6px; }
+.k-side-num { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.k-side-num a, .k-side-num div { display: flex; flex-direction: column; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm, 8px); color: inherit; text-decoration: none; }
+.k-side-num b { font-size: 1.15rem; } .k-side-num small { color: var(--muted); }
+.k-side-num .warn b { color: var(--warn, #b45309); }
+.k-side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.k-side-list li { display: flex; justify-content: space-between; gap: 6px; } .k-side-list small { color: var(--muted); }
+@media (max-width: 1100px) { .gx-grid-main.with-side { grid-template-columns: 1fr; } .k-side { width: auto; max-height: none; } }
+/* audit trail (web-react audit/, pages/AuditTrail.jsx) */
+.k-trail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.k-trail > li { padding: 6px 0 6px 10px; border-left: 2px solid var(--line); }
+.k-trail > li > div { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .k-trail > li small { color: var(--muted); margin-left: auto; }
+.k-trail ul, .k-trail-changes { margin: 2px 0 0; padding-left: 16px; color: var(--ink-2, var(--ink)); }
+.k-trail-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.k-trail-filters label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.k-trail-filters > select, .k-trail-filters > input { width: auto; flex: 1 1 180px; min-width: 0; }
+.k-trail-filters > input[type="search"] { flex: 2 1 240px; }
+.k-trail-made { color: var(--ink-2, var(--ink)); font-size: 13px; }

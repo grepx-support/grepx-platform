@@ -5,7 +5,7 @@ package here, `grepx_app`. Common things live once, here; a product adds only it
 
 | Here (`grepx_app`) | In the product (`apps/mobile/lib/<product>/`) |
 |---|---|
-| look: iOS-style theme from one brand colour, dark mode, iOS page transitions on Android too | `product.dart`: name, logo, colour, tabs |
+| look: each phone's own, from one brand colour - Apple's on iPhone (large titles, glass tab bar, swipe back), Material 3 on Android (tonal surfaces, navigation bar, ripples, system back); light and dark; `context.apple` | `product.dart`: name, logo, colour, tabs |
 | shell: floating frosted tab bar, large titles, pull to refresh, bell + account | its screens |
 | sign-in (+ an `afterSignIn` hook), session (token, role, permissions, product JSON), `/me` profile | `notices`: what is worth telling |
 | API client with trace ids, offline message | |
@@ -43,3 +43,10 @@ The app's bell shows the platform inbox (what notification-service sends on the 
 bell) and what the product finds worth telling (a booking tomorrow, an order to receive, a pickup in 30 minutes). New
 ones drop in as a banner while the app is open and as a phone notification when it is in the background. Messages
 while the app is fully closed need push from the server (Firebase Cloud Messaging) - the next step.
+
+## Design rules
+
+Before building or changing a phone screen read `design/ios/SKILL.md` (Apple HIG) and `design/android/SKILL.md`
+(Material 3) - vendored, MIT - and finish with ui-ux-pro-max's pre-delivery checklist. Ask the theme for colours
+(`context.background`, `cardColor`, `raised`, `secondaryText`, `separator`), never a fixed one; 44 pt / 48 dp targets;
+Semantics labels on icon buttons; Dynamic Type; dark mode.

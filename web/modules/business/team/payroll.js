@@ -20,7 +20,7 @@ const shift = (m, n) => addDays(`${m}-15`, n * 30).slice(0, 7);
 async function adjust(month, team) {
   const box = document.createElement("form");
   box.innerHTML = String(html`<div class="row"><label>Person<select name="employee_id">${team.map((p) => html`<option value="${p.employee_id}">${p.name}</option>`)}</select></label>
-    <label>What<select name="kind"><option value="bonus">Bonus (adds)</option><option value="advance">Advance to recover</option><option value="deduction">Other deduction</option></select></label>
+    <label>What<select name="kind"><option value="bonus">Bonus (adds)</option><option value="reimbursement">Reimbursement (on top, not taxed)</option><option value="advance">Advance to recover</option><option value="deduction">Other deduction</option></select></label>
     <label>Amount<input name="amount" type="number" min="0.01" step="0.01" required></label></div><label>Note<input name="note" placeholder="e.g. Diwali bonus"></label>`);
   if (await openDialog({ title: `Add to ${month}`, body: box, actions: [{ label: "Cancel", value: "" }, { label: "Add", value: "ok", primary: true }] }) !== "ok") return null;
   return run(() => api("/payroll/adjust", { method: "POST", body: { ...Object.fromEntries(new FormData(box)), month } }), "Added");
@@ -54,7 +54,7 @@ export async function payrollPage(el, q) {
   body.innerHTML = String(html`${kpiRow([{ label: "People paid", value: r?.people ?? 0, icon: "users", area: "#0891b2" },
       { label: "Gross pay", value: money(b, r?.gross), icon: "coin", area: "#16a34a" }, { label: "Net pay", value: money(b, r?.net), icon: "receipt", area: "#7c3aed" },
       { label: "Cost to business", value: money(b, r?.cost), icon: "chart", area: "#e11d48" }])}
-    ${m.adjustments.length ? html`<section class="card"><h2>Bonuses and deductions</h2>${m.adjustments.map((a) => html`<span class="kit-chip">${pill(a.kind, a.kind === "bonus" ? "good" : "warn")}
+    ${m.adjustments.length ? html`<section class="card"><h2>Bonuses and deductions</h2>${m.adjustments.map((a) => html`<span class="kit-chip">${pill(a.kind, a.kind === "bonus" || a.kind === "reimbursement" ? "good" : "warn")}
       ${t.team.find((p) => p.employee_id === a.employee_id)?.name} ${money(b, a.amount)} ${a.note}${locked ? "" : html` <button class="btn small" data-rm="${a.adjustment_id}">×</button>`}</span>`)}</section>` : ""}
     <section class="card k-section">${m.payslips.length ? html`<div class="t"></div>` : empty({ icon: "coin", title: "Not worked out yet",
       text: "Press Work out: pay from salaries or clocked hours, unpaid leave, bonuses and the country's deductions." })}</section>`);

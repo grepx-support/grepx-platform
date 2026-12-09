@@ -1,0 +1,1 @@
+Vendored from https://github.com/ehmo/platform-design-skills (MIT) at 38dad6e, skills/ios. Apple HIG / Material 3 / WCAG 2.2 distilled. Used for the GrepX phone apps (Flutter): read with platform/mobile/README.md.

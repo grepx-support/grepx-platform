@@ -32,7 +32,8 @@ export class Theme extends Emitter {
     this.mode = MODES.includes(mode) ? mode : "system";
     this.store.set("theme_default", this.mode);
     this.list = offered(palettes);
-    this.fallback = this.offers(palette) ? palette : "brand";
+    this.fallback = [palette, "workspace"].find((id) => this.offers(id)) || "brand";   // enterprise look unless the product picks
+    this.store.set("palette_default", this.fallback);
     this.vars = vars || {};
     return this;
   }

@@ -36,3 +36,19 @@ export class DashboardLayout {
 
   toJSON() { return { order: this.order, sizes: this.sizes, hidden: [...this.hidden] }; }
 }
+
+/** A company's layout over the product's widgets (the admin's choice for everyone, /layouts/<place>):
+ * {order, sizes, hidden, off} | null. Widgets in `off` are removed for everyone - nobody can add them back. */
+export function companyWidgets(widgets, company) {
+  const off = new Set(company?.off || []);
+  return widgets.filter((w) => !off.has(w.id));
+}
+
+/** Where each person starts, and what Reset goes back to: the company's arrangement, else the product's default. */
+export const companyStart = (company) => (company ? { order: company.order || [], sizes: company.sizes || {}, hidden: company.hidden || [] } : null);
+
+/** The company layout an admin saves: this arrangement + the widgets removed for everyone. */
+export const companyOf = (layout, off = []) => ({ ...layout.toJSON(), off: [...off] });
+
+/** The company layout with another set of widgets removed for everyone (its arrangement unchanged). */
+export const withOff = (company, off) => ({ order: [], sizes: {}, hidden: [], ...(company || {}), off: [...new Set(off)] });

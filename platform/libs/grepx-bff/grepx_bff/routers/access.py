@@ -7,6 +7,7 @@ import grepx_contracts as gc
 from fastapi import APIRouter, Depends
 from grepx_common import Roles
 
+from grepx_bff.errors import ApiError
 from grepx_bff.security import Principal, admin, gateway
 from grepx_bff.views import clean
 
@@ -31,7 +32,11 @@ def user_op(user_id: str, op: str, body: dict, user: Principal = Depends(admin),
         action = {"role": "SET_ROLE", "staff-role": "SET_STAFF_ROLE", "permission": "SET_PERMISSION"}[op]
         return gw.command(gc.access.REQUESTS, gc.access.SERVICE, {"action": action, "user_id": user_id, "actor_id": user.user_id, **body}).fields
     if op == "two-step-off":
-        gw.command(gc.auth.REQUESTS, gc.auth.SERVICE, {"action": "TWO_STEP_DISABLE", "user_id": user_id, "by_admin": True, "actor_id": user.user_id})
+        v = gw.command(gc.auth.REQUESTS, gc.auth.SERVICE, {"action": "TWO_STEP_DISABLE", "user_id": user_id, "by_admin": True, "actor_id": user.user_id}, ok_only=False)
+        if not v.ok and v.reason == "NOT_STARTED":
+            return {"ok": True, "note": "Two-step was not enabled"}
+        if not v.ok:
+            raise ApiError(v.reason, 409)
         return {"ok": True}
     person = gw.one(gw.people, user_id) or {}
     if op == "set-password":

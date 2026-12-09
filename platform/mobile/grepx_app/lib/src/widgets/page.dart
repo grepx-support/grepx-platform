@@ -9,8 +9,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../app/actions.dart';
 import '../design/tokens.dart';
 
-/// A page the iOS way: a large bold title that shrinks into the bar as you scroll, pull down to refresh with the
-/// iOS spinner, content that fades and rises in one item after another, and room at the bottom for the tab bar.
+/// A page in the phone's own look: a large title that shrinks into the bar as you scroll, pull down to refresh (the
+/// iOS spinner on iPhone, Material's on Android), content that fades and rises in one item after another.
 class LargeTitlePage extends StatelessWidget {
   const LargeTitlePage({super.key, required this.title, required this.children, this.onRefresh, this.actions = const [], this.subtitle, this.leading});
   final String title;
@@ -23,23 +23,24 @@ class LargeTitlePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = !Navigator.of(context).canPop();                  // a tab, not a pushed page: bell + account
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+    final apple = context.apple;
+    final view = CustomScrollView(
+      physics: apple ? const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()) : const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverAppBar.large(
           title: Text(title),
           leading: leading,
           automaticallyImplyLeading: leading == null && !top,
           actions: [...actions, if (top) const AppActions(), const SizedBox(width: Gap.m)],
-          backgroundColor: SystemColors.background(Theme.of(context).brightness),
+          backgroundColor: context.background,
         ),
-        if (onRefresh != null) CupertinoSliverRefreshControl(onRefresh: onRefresh),
+        if (onRefresh != null && apple) CupertinoSliverRefreshControl(onRefresh: onRefresh),
         if (subtitle != null)
           SliverToBoxAdapter(
             child: Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, Gap.s), child: Text(subtitle!, style: TextStyle(color: context.secondaryText, fontSize: 15))),
           ),
         SliverPadding(
-          padding: Gap.page,
+          padding: context.pagePadding,
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               for (var i = 0; i < children.length; i++)
@@ -49,6 +50,7 @@ class LargeTitlePage extends StatelessWidget {
         ),
       ],
     );
+    return onRefresh == null || apple ? view : RefreshIndicator(onRefresh: onRefresh!, edgeOffset: 120, child: view);
   }
 }
 
@@ -68,5 +70,6 @@ class DetailPage extends StatelessWidget {
       );
 }
 
-/// Push a page with the iOS slide (and swipe-back) on both platforms.
-Future<T?> push<T>(BuildContext context, Widget page) => Navigator.of(context).push<T>(CupertinoPageRoute(builder: (_) => page));
+/// Push a page: the iOS slide and swipe-back on iPhone, Material's transition and back gesture on Android.
+Future<T?> push<T>(BuildContext context, Widget page) =>
+    Navigator.of(context).push<T>(context.apple ? CupertinoPageRoute(builder: (_) => page) : MaterialPageRoute(builder: (_) => page));

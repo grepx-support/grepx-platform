@@ -9,7 +9,8 @@
     scripts/run.sh stop  [all|name]
     scripts/run.sh status
     scripts/run.sh seed                  # load each product's catalogue (config/projects/<p>.yaml catalog:) into the common services
-    scripts/run.sh admin EMAIL PASSWORD NAME PHONE
+    scripts/run.sh admin EMAIL PASSWORD NAME PHONE   # PHONE as +<country code><number>
+    scripts/run.sh admin-code            # the code for the log-in page's "Set up the admin" (no admin yet)
     scripts/run.sh test [path]           # every service's tests, each in its own process
     scripts/run.sh catalog | find WORD   # service registry
     scripts/run.sh new common|product/<p> NAME --table T --actions A,B   # scaffold a service
@@ -88,13 +89,25 @@ def with_dbview(action: str, target: str) -> int | None:
 
 
 def start_all(target: str) -> None:
+    import service_watch as watchdog
     start(target)
     with_dbview("start", target)
+    if target == "all":
+        watchdog.started()                       # the watchdog looks after them again
 
 
 def stop_all(target: str) -> None:
+    import service_watch as watchdog
+    if target == "all":
+        watchdog.stopped_on_purpose()            # stopped on purpose: the watchdog keeps away until the next start
     with_dbview("stop", target)
     stop(target)
+
+
+def watch(_args) -> int:
+    import service_watch as watchdog
+    from processes import pid_of
+    return watchdog.run(pid_of, start)
 
 
 def restart(target: str) -> None:
@@ -116,6 +129,7 @@ COMMANDS = {
     "stop": lambda a: stop_all(a[0] if a else "all"),
     "restart": lambda a: restart(a[0] if a else "all"),
     "status": lambda a: status_all(a[0] if a else ""),
+    "watchdog": watch,
     "dbview": lambda a: __import__("dbview").main(a),
     "apk": lambda a: tool("mobile.py", *a),
     "demo": demo,
@@ -126,7 +140,9 @@ COMMANDS = {
     "monitor": observability,
     "seed": lambda a: tool("seed.py", *a),
     "admin": lambda a: tool("create_admin.py", *a),
+    "admin-code": lambda a: tool("create_admin.py", "code"),
     "backup": lambda a: tool("backup.py", *a),
+    "prune": lambda a: tool("prune.py", *a),
     "restore": lambda a: tool("backup.py", "restore", *a),
     "migrate": lambda a: tool("migrate.py", *a),
     "nexus-accounts": lambda a: tool("nexus_accounts.py", *a),

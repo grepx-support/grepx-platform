@@ -27,7 +27,6 @@ from __future__ import annotations
 import json
 import os
 import secrets
-import signal
 import socket
 import subprocess
 import sys
@@ -36,6 +35,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from log import say
+from spawn import alive, detached, stop_process
 from workspace import LOGS, ROOT, RUN, dotenv
 
 NAME = "dbview"
@@ -99,8 +99,9 @@ def forbidden(request, message):
 def pid() -> int | None:
     try:
         p = int(PID.read_text())
-        os.kill(p, 0)
-        return p
+        if alive(p):
+            return p
+        raise ValueError("gone")
     except (OSError, ValueError):
         PID.unlink(missing_ok=True)
         return None
@@ -233,7 +234,7 @@ def start() -> int:
                "--setting", "max_returned_rows", "2000", "--setting", "allow_download", "off"]
     log = open(LOGS / f"{NAME}.log", "a", encoding="utf-8")
     run_env = {**os.environ, "DBVIEW_PASSWORD_HASH": hash_password(password())}
-    proc = subprocess.Popen(command, cwd=ROOT, env=run_env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    proc = subprocess.Popen(command, cwd=ROOT, env=run_env, stdout=log, stderr=subprocess.STDOUT, **detached())
     PID.write_text(str(proc.pid))
     PORT_FILE.write_text(str(port))
     for _ in range(40):
@@ -255,15 +256,7 @@ def stop() -> int:
     if not running:
         say("INFO", NAME, "not running")
         return 0
-    os.kill(running, signal.SIGTERM)
-    for _ in range(30):
-        time.sleep(0.1)
-        try:
-            os.kill(running, 0)
-        except OSError:
-            break
-    else:
-        os.kill(running, signal.SIGKILL)
+    stop_process(running, wait=3.0)
     PID.unlink(missing_ok=True)
     PORT_FILE.unlink(missing_ok=True)
     say("OK", NAME, f"stopped (pid {running})")

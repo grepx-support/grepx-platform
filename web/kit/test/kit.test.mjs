@@ -11,7 +11,7 @@ import { esc, html, raw } from "../core/dom.js";
 import { Emitter } from "../core/emitter.js";
 import { MemoryStore } from "../core/local-store.js";
 import { code128Svg, code128Values } from "../ui/barcode.js";
-import { DashboardLayout } from "../dashboard/layout.js";
+import { DashboardLayout, companyOf, companyStart, companyWidgets, withOff } from "../dashboard/layout.js";
 import { WidgetRegistry } from "../dashboard/widget-registry.js";
 import { linear, niceCeil, niceMax, short, ticks } from "../charts/scale.js";
 
@@ -120,11 +120,13 @@ test("code 128 barcodes: IMEIs in set C with a set-B last digit, text in set B, 
 test("theme: palettes the product offers, brand colours only while brand is chosen, mode kept apart", async () => {
   const { Theme } = await import("../theme/theme.js");
   const { offered } = await import("../theme/palettes.js");
-  assert.deepEqual(offered(["route", "nope", "brand", "ocean"]).map((p) => p.id), ["brand", "route", "ocean"]);
-  assert.equal(offered().length, 10);
+  assert.deepEqual(offered(["route", "nope", "brand", "ocean"]).map((p) => p.id), ["brand", "workspace", "route", "ocean"]);
+  assert.equal(offered().length, 11);
   const props = new Map(), root = { dataset: {}, style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } };
   const store = new MemoryStore(), theme = new Theme(store, { matches: true }, root);
-  theme.configure({ palettes: ["ocean", "terminal"], vars: { primary: "#0e7490" } }).apply();
+  theme.configure({ palettes: ["ocean"], vars: { primary: "#0e7490" } }).apply();
+  assert.equal(root.dataset.palette, "workspace");                      // the enterprise look unless the product picks
+  theme.configure({ palettes: ["ocean", "terminal"], palette: "brand", vars: { primary: "#0e7490" } }).apply();
   assert.equal(root.dataset.palette, "brand"); assert.equal(root.dataset.theme, "dark"); assert.equal(props.get("--primary"), "#0e7490");
   theme.setPalette("ocean");
   assert.equal(root.dataset.palette, "ocean"); assert.equal(props.has("--primary"), false);
@@ -134,4 +136,18 @@ test("theme: palettes the product offers, brand colours only while brand is chos
   assert.deepEqual([root.dataset.theme, root.dataset.palette], ["light", "ocean"]);
   theme.configure({ palettes: ["route"], palette: "route" });          // a product without ocean falls back to its default
   assert.equal(theme.palette(), "route");
+});
+
+test("a company layout: widgets removed for everyone are gone, people start from its arrangement", () => {
+  const widgets = [{ id: "a" }, { id: "b", size: "m" }, { id: "c" }];
+  const company = { order: ["c", "a"], sizes: { c: "l" }, hidden: ["a"], off: ["b"] };
+  const defs = companyWidgets(widgets, company);
+  assert.deepEqual(defs.map((w) => w.id), ["a", "c"]);
+  const l = new DashboardLayout(defs, companyStart(company));
+  assert.deepEqual([l.visible(), l.hiddenIds(), l.size("c")], [["c"], ["a"], "l"]);
+  assert.equal(companyStart(null), null);
+  assert.deepEqual(companyWidgets(widgets, null).length, 3);
+  assert.deepEqual(companyOf(l, ["b"]), { order: ["c", "a"], sizes: { a: "s", c: "l" }, hidden: ["a"], off: ["b"] });
+  assert.deepEqual(withOff(company, ["b", "a", "a"]), { ...company, off: ["b", "a"] });
+  assert.deepEqual(withOff(null, ["x"]), { order: [], sizes: {}, hidden: [], off: ["x"] });
 });

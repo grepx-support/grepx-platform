@@ -1,0 +1,93 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+
+/* PriceChart (web-react/src/chart): a bar of indicator chips over the chart, the picker opening under it. */
+.sm-chart { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.sm-chart-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sm-chart-chip { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-size: 12.5px; }
+.sm-chart-chip button { border: 0; background: transparent; padding: 3px 8px; cursor: pointer; font: inherit; color: inherit; }
+.sm-chart-chip button + button { padding-left: 2px; color: var(--muted); }
+.sm-chart-chip.bad { border-color: #E5484D; }
+.sm-chart-set { display: inline-flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.sm-chart-set label { display: inline-flex; gap: 4px; align-items: center; }
+.sm-chart-set input[type=number] { width: 64px; }
+.sm-chart-pick { position: absolute; top: 36px; left: 0; z-index: 20; width: min(560px, 100%); max-height: 60vh; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; background: var(--card, var(--bg)); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+.sm-chart-list { overflow: auto; }
+.sm-chart-list h4 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.sm-chart-list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 5px 6px; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
+.sm-chart-list button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.sm-chart-box { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+.sm-chart-msg { margin: 0; }
+
+/* Scripts: the ready / saved list on the left, the code on the right; a strategy's backtest under the chart. */
+.sm-script { display: grid; grid-template-columns: 220px 1fr; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.sm-script aside { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow: auto; }
+.sm-script aside h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.sm-script aside button { text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
+.sm-script aside button.on, .sm-script aside button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.sm-script-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sm-script-main .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sm-script-code { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.sm-script-code textarea { width: 100%; min-height: 320px; border: 0; font: 13px/1.45 ui-monospace, monospace; padding: 8px; resize: vertical; }
+.sm-script-err { margin: 0; padding: 8px; border-radius: 8px; background: #FDE2E1; color: #B42318; white-space: pre-wrap; font-size: 12.5px; }
+.sm-strat { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.sm-strat h3 { margin: 0 0 8px; font-size: 15px; }
+.sm-strat-figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.sm-strat-figs div { display: flex; flex-direction: column; }
+.sm-strat-eq { width: 100%; height: 120px; margin-top: 10px; }
+.sm-strat-eq path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.sm-strat-eq .eq { stroke: #2563eb; } .sm-strat-eq .hold { stroke: #9AA4B2; }
+.sm-strat-trades { max-height: 280px; overflow: auto; margin-top: 8px; font-size: 12.5px; }
+.sm-strat-trades table { width: 100%; border-collapse: collapse; }
+.sm-strat-trades th, .sm-strat-trades td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+.sm-strat-trades tr.up td:nth-child(7) { color: #1a7f52; } .sm-strat-trades tr.down td:nth-child(7) { color: #B42318; }
+
+/* Drawing tools bar (draw/DrawToolbar.jsx). */
+.sm-draw { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12.5px; }
+.sm-draw button { border: 1px solid var(--line); background: transparent; border-radius: 6px; padding: 3px 8px; cursor: pointer; font: inherit; color: inherit; }
+.sm-draw button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.sm-draw .sm-draw-color { width: 18px; height: 18px; padding: 0; border-radius: 50%; }
+.sm-draw-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.sm-layouts { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+.sm-layouts input { width: 170px; }
+.sm-layouts select, .sm-layouts input { height: 30px; padding: 3px 9px; font-size: 13px; border-radius: 8px; }   /* the size of the toolbar's buttons, not of a form */
+.sm-layouts .btn, .sm-chart-bar > .btn { white-space: nowrap; }
+.sm-chart-bar > .btn .kit-icon { margin-right: 2px; vertical-align: -2px; }
+.sm-alerts { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.sm-alerts .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sm-alerts input[type=number] { width: 110px; } .sm-alerts input[aria-label^=Webhook] { width: 260px; }
+.sm-alerts ul { margin: 0; padding-left: 18px; } .sm-alerts li { display: flex; gap: 8px; align-items: center; }
+
+/* Market map (heatmap/Heatmap.jsx). */
+.sm-heat { position: relative; width: 100%; overflow: hidden; border-radius: 8px; background: #1f2128; }
+.sm-heat-tile { position: absolute; box-sizing: border-box; border: 1px solid rgba(0,0,0,.35); color: #fff; text-decoration: none; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; overflow: hidden; font-size: 12px; line-height: 1.15; text-align: center; }
+.sm-heat-tile:hover { outline: 2px solid #fff; z-index: 2; }
+.sm-heat-tile small { opacity: .9; }
+.sm-heat-group { position: absolute; height: 18px; padding: 1px 6px; font-size: 11px; font-weight: 600; color: #e5e7eb; text-transform: uppercase; overflow: hidden; white-space: nowrap; }
+.sm-charts { display: grid; gap: 10px; }
+.sm-charts.n2 { grid-template-columns: 1fr 1fr; } .sm-charts.n4 { grid-template-columns: 1fr 1fr; }
+.sm-charts.n6, .sm-charts.n8 { grid-template-columns: 1fr 1fr 1fr; }
+.sm-charts > section h3 { margin: 0 0 4px; font-size: 14px; }
+
+/* Replay and paper trading (chart/ReplayBar.jsx, paper/PaperPanel.jsx). */
+.sm-trade { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.sm-replay { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sm-paper .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sm-paper input[type=number] { width: 90px; }
+.sm-paper p { margin: 4px 0 0; }
+.sm-buy { background: #1a7f52; color: #fff; border-color: #1a7f52; } .sm-sell { background: #B42318; color: #fff; border-color: #B42318; }
+.sm-paper-err { color: #B42318; }
+
+/* Option chain (options/OptionChain.jsx). */
+.sm-opt-table { max-height: 520px; overflow: auto; font-size: 12.5px; }
+.sm-opt-table table { width: 100%; border-collapse: collapse; }
+.sm-opt-table th, .sm-opt-table td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+.sm-opt-table thead th { position: sticky; top: 0; background: var(--card, var(--bg)); }
+.sm-opt-table tbody th { text-align: center; background: color-mix(in srgb, var(--line) 40%, transparent); }
+.sm-opt-table tr.atm td, .sm-opt-table tr.atm th { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.sm-community { display: flex; gap: 4px; align-items: center; } .sm-community button:first-child { flex: 1; }

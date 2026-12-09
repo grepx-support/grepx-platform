@@ -1,0 +1,101 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+
+/* Workspace - the enterprise look (Google Workspace / Classroom feel): white surfaces, grey hairlines, one calm blue,
+   flat elevation, no gradients or glows, section colours give way to the one blue (boards keep their column colours). Colours are in palettes.css; this file only flattens
+   shape and effects while the workspace palette is on. Default palette for every product (theme.js). */
+[data-palette="workspace"] {
+  --radius: 8px; --radius-sm: 6px;
+  --shadow: 0 1px 2px rgb(60 64 67 / .18), 0 1px 3px 1px rgb(60 64 67 / .08);
+  --shadow-lg: 0 2px 6px 2px rgb(60 64 67 / .15), 0 1px 2px rgb(60 64 67 / .3);
+  --glow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+[data-palette="workspace"][data-theme="dark"] {
+  --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 1px 3px 1px rgb(0 0 0 / .25);
+  --shadow-lg: 0 4px 12px rgb(0 0 0 / .5);
+}
+
+/* shell */
+[data-palette="workspace"] .side { background: var(--card); }
+[data-palette="workspace"] .brand .logo { border-radius: 8px; background: var(--primary); box-shadow: none; }
+[data-palette="workspace"] #nav a { border-radius: 0 999px 999px 0; margin-left: -14px; padding-left: 24px; font-weight: 500; }
+[data-palette="workspace"] #nav a .ni { background: transparent; color: var(--muted); width: 24px; height: 24px; }
+[data-palette="workspace"] #nav a:hover { background: var(--bg-2); }
+[data-palette="workspace"] #nav a:hover .ni { transform: none; }
+[data-palette="workspace"] #nav a.on { background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); font-weight: 600; }
+[data-palette="workspace"] #nav a.on .ni { background: transparent; color: var(--primary); box-shadow: none; }
+[data-palette="workspace"] #nav a.on::before { display: none; }
+[data-palette="workspace"] #nav .group { letter-spacing: .04em; font-weight: 600; }
+[data-palette="workspace"] .kit-profilebanner { border-radius: var(--radius); background: var(--primary); }
+[data-palette="workspace"] .kit-profilebanner i { display: none; }
+
+/* buttons, header, tabs, chips */
+[data-palette="workspace"] .btn { border-radius: 999px; font-weight: 500; }
+[data-palette="workspace"] .btn.small { border-radius: 999px; }
+[data-palette="workspace"] .btn:hover { transform: none; box-shadow: var(--shadow); }
+[data-palette="workspace"] .btn.primary { background: var(--primary); box-shadow: none; }
+[data-palette="workspace"] .btn.primary:hover { background: color-mix(in srgb, var(--primary) 90%, #000); box-shadow: var(--shadow); }
+[data-palette="workspace"] .kit-picon { width: 44px; height: 44px; border-radius: 50%; color: var(--primary); box-shadow: none;
+  background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
+[data-palette="workspace"] .kit-tabs { padding: 0; gap: 0; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; width: auto; }
+[data-palette="workspace"] .kit-tabs a { border-radius: 0; padding: 10px 16px; font-weight: 500; color: var(--muted); }
+[data-palette="workspace"] .kit-tabs a:hover { background: var(--bg-2); color: var(--ink); }
+[data-palette="workspace"] .kit-tabs a.on { background: transparent; color: var(--primary); box-shadow: inset 0 -3px 0 var(--primary); }
+[data-palette="workspace"] .kit-chip { border-radius: 8px; font-weight: 500; }
+[data-palette="workspace"] .kit-chip.on { background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--card)); }
+[data-palette="workspace"] .kit-pill { font-weight: 600; border-radius: 6px; }
+
+/* cards and data */
+[data-palette="workspace"] .kit-kpi { box-shadow: none; }
+[data-palette="workspace"] .kit-kpi::after { display: none; }
+[data-palette="workspace"] a.kit-kpi:hover { transform: none; box-shadow: var(--shadow); }
+[data-palette="workspace"] .kit-kpi-icon { border-radius: 50%; color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
+[data-palette="workspace"] .kit-kpi-value { font-weight: 600; }
+[data-palette="workspace"] .kit-bar i, [data-palette="workspace"] .kit-progress i { background: var(--c, var(--primary)); }
+[data-palette="workspace"] .kit-avatar, [data-palette="workspace"] .kit-avatar.ring > b { background: var(--av-a, var(--primary)); }
+[data-palette="workspace"] .kit-avatar.ring { animation: none; background: var(--line); }
+
+/* motion: quiet */
+[data-palette="workspace"] .kit-phead, [data-palette="workspace"] .kit-kpi { animation: none; }
+
+/* hero, assistant: one solid colour instead of rainbows */
+[data-palette="workspace"] .hero { background: var(--primary); }
+[data-palette="workspace"] .kit-progress.done i { background: var(--good); }
+[data-palette="workspace"] .as-fab { background: var(--primary); box-shadow: var(--shadow-lg); animation: none; }
+[data-palette="workspace"] .as-fab::after { background: var(--primary); }
+[data-palette="workspace"] .as-panel > header { background: var(--card); color: var(--ink); border-bottom: 1px solid var(--line); }
+[data-palette="workspace"] .as-me, [data-palette="workspace"] .as-send { background: var(--primary); color: var(--primary-ink); }
+[data-palette="workspace"] .as-kpi { background: var(--card-2); }
+[data-palette="workspace"] .kit-tilt, [data-palette="workspace"] .kit-tilt.kit-tilting { transform: none; background-image: none; }
+
+/* product landing pages (lp-*, sp-*: each product's own public page) - one calm blue, no rainbow icons, glows or tilt */
+[data-palette="workspace"] .lp-hero, [data-palette="workspace"] .sp-hero { background: var(--bg); }
+[data-palette="workspace"] .sp-glow, [data-palette="workspace"] .lp-mbar { display: none; }
+[data-palette="workspace"] .sp-mark { background: var(--primary); border-radius: 8px; }
+[data-palette="workspace"] .lp-mock { transform: none; border-radius: var(--radius); box-shadow: var(--shadow); }
+[data-palette="workspace"] .lp-mkpi { border-radius: var(--radius-sm); }
+[data-palette="workspace"] .lp-mrow i::after { background: var(--primary); }
+[data-palette="workspace"] .lp-mrun { color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); border-radius: var(--radius-sm); }
+[data-palette="workspace"] .lp-feat > span { background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); box-shadow: none; border-radius: 50%; }
+[data-palette="workspace"] .lp-feat:hover { transform: none; box-shadow: var(--shadow); }
+[data-palette="workspace"] .lp-kicker { color: var(--muted); font-weight: 600; }
+[data-palette="workspace"] .lp-hero h1, [data-palette="workspace"] .sp-hero h1 { font-weight: 600; letter-spacing: -0.02em; }
+[data-palette="workspace"] .lp-hero h1 em { color: var(--ink); }
+[data-palette="workspace"] .sp-phone i, [data-palette="workspace"] .sp-laptop i { background: var(--primary); }
+[data-palette="workspace"] .sp-devices > div { animation: none; }
+[data-palette="workspace"] .lp-plan.best { box-shadow: none; }
+
+/* dashboards (kit DashboardGrid / HomeBoard) and their tiles: white surfaces, hairlines, the one blue; colour only where it
+   carries meaning (a number that is late or overdue), never as a fill (2026-12-08, enterprise calm) */
+[data-palette="workspace"] .kit-widget { animation: none; }
+[data-palette="workspace"] .kit-whead { background: transparent; }
+[data-palette="workspace"] .kit-wicon { border-radius: 50%; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); }
+[data-palette="workspace"] .kit-dash.editing .kit-widget { outline-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+[data-palette="workspace"] .k-job { background: var(--card); border-radius: var(--radius); }
+[data-palette="workspace"] .k-job:hover { transform: none; box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+[data-palette="workspace"] .k-job span { border-radius: 50%; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); box-shadow: none; }
+[data-palette="workspace"] .k-tile header, [data-palette="workspace"] .k-tile-head { background: transparent; }

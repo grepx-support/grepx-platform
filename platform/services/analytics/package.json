@@ -1,0 +1,9 @@
+{
+  "name": "@grepx/analytics-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GrepX analytics service: chart alerts (price, indicator, script) checked on the data servers with the same ta/ and script code the browser charts use. Its own process; talks to seas over their API. No npm dependencies.",
+  "scripts": { "start": "node --permission --allow-fs-read=* --allow-worker src/main.js", "once": "node src/main.js --once", "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=22" }
+}

@@ -24,7 +24,7 @@ export { Basket } from "./basket/basket.js";
 export { Builder } from "./basket/builder.js";
 export { ItemPalette } from "./basket/item-palette.js";
 export { DashboardGrid } from "./dashboard/dashboard-grid.js";
-export { DashboardLayout, SIZES } from "./dashboard/layout.js";
+export { DashboardLayout, SIZES, companyOf, companyStart, companyWidgets, withOff } from "./dashboard/layout.js";
 export { WidgetFrame } from "./dashboard/widget-frame.js";
 export { WidgetRegistry } from "./dashboard/widget-registry.js";
 export { barList, columnChart } from "./charts/bar-chart.js";

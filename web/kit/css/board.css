@@ -1,0 +1,23 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+/* Board (web-react board/Board.jsx): columns side by side that scroll sideways on a phone; a lifted card follows the
+   pointer above the others; a column it may not go to dims; the one under it lights up. */
+.kit-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.kit-board-col { background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px; min-height: 160px; transition: opacity .15s, border-color .15s; }
+.kit-board-col h3 { display: flex; align-items: center; gap: 8px; margin: 2px 4px 10px; font-size: .9rem; color: var(--ink); }
+.kit-board-col.good h3 { color: var(--good); } .kit-board-col.bad h3 { color: var(--bad); } .kit-board-col.warn h3 { color: var(--warn); }
+.kit-board-n { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--card); color: var(--muted); }
+.kit-board-col.over { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--bg-2)); }
+.kit-board-col.shut { opacity: .45; }
+.kit-board-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kit-board-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: grab; touch-action: none;
+  display: grid; gap: 6px; color: var(--ink); }
+.kit-board-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.kit-board-card.lifted { cursor: grabbing; position: relative; z-index: 5; box-shadow: var(--shadow-lg); }
+.kit-board-card.busy { opacity: .6; cursor: progress; }
+.kit-board-move { justify-self: start; font-size: 12px; padding: 2px 6px; height: auto; border-radius: 8px; color: var(--muted); }
+.kit-board-empty { color: var(--muted); font-size: 13px; padding: 10px 4px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .kit-board-col { transition: none; } }

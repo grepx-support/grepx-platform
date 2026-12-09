@@ -2,7 +2,8 @@
 # This file is part of the GrepX platform and is proprietary and confidential.
 # Unauthorised copying, use, modification or distribution is strictly prohibited.
 
-"""Reason code → plain-language copy (one table for the whole API; unknown codes get a safe fallback)."""
+"""Reason code → plain-language copy (one table for the whole API). A code with no copy yet still says what it is:
+INVALID_TIMEZONE -> "Invalid timezone." (never a bare "Something went wrong" for a refusal the user can fix)."""
 from fastapi import HTTPException
 
 COPY = {   # reason codes of the common services; each product registers its own (register_copy) at start-up
@@ -11,10 +12,26 @@ COPY = {   # reason codes of the common services; each product registers its own
     "INVALID_NAME": "Please enter a full name (letters only).", "INVALID_EMAIL": "Enter a valid email address.",
     "INVALID_PHONE": "Enter a valid phone number.", "NOT_ALLOWED": "You can't change this task.",
     "SELF_DEMOTION": "You can't demote yourself.", "LAST_ADMIN": "Keep at least one admin.", "NOT_AN_IMAGE": "That file isn't an image.",
-    "TOO_LARGE": "Images must be under 15 MB.", "UNKNOWN_PLACEHOLDER": "Only the listed {placeholders} can be used.",
+    "TOO_LARGE": "Images must be under 15 MB.", "REQUEST_TOO_LARGE": "The request is too large.", "UNKNOWN_PLACEHOLDER": "Only the listed {placeholders} can be used.",
     "MISSING_FIELD": "Some required details are missing.",
     "READ_ONLY_SUPPORT": "You are viewing as platform support (read only) - nothing can be changed.",
+    "INVALID_TIMEZONE": "Pick a time zone from the list (e.g. Asia/Kolkata).", "INVALID_CURRENCY": "Pick a currency from the list (e.g. INR).",
+    "FORBIDDEN": "You don't have permission to do this.", "UNKNOWN_BUSINESS": "That company was not found.",
+    "WRONG_SETUP_CODE": "That setup code is not right - on the server run: scripts/run.sh admin-code",
+    "ADMIN_EXISTS": "This site already has an admin - log in instead.",
 }
+VAGUE = {"UNKNOWN", "ERROR", "INTERNAL", "INTERNAL_ERROR", "FAILED"}
+
+
+def message_for(code: str) -> str:
+    """The copy for a reason code; without copy: the code in words ("INVALID_TIMEZONE" -> "Invalid timezone.")."""
+    if code in COPY:
+        return COPY[code]
+    if code.endswith("_TIMEOUT"):
+        return "The service didn't answer in time - please try again."
+    if code in VAGUE or not code.replace("_", "").isalnum():
+        return "Something went wrong. Please try again."
+    return code.replace("_", " ").capitalize() + "."
 
 
 def register_copy(extra: dict) -> None:
@@ -25,6 +42,6 @@ def register_copy(extra: dict) -> None:
 class ApiError(HTTPException):
     def __init__(self, reason: str, status: int = 409, detail: str = ""):
         code = reason or "UNKNOWN"
-        message = COPY.get(code) or ("The service didn't answer in time — please try again." if code.endswith("_TIMEOUT") else "Something went wrong. Please try again.")
+        message = message_for(code)
         from grepx_bff.gateway import CURRENT_TRACE
         super().__init__(status, {"reason": code, "message": message, "detail": detail, "trace_id": CURRENT_TRACE.get()})

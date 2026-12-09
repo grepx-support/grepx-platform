@@ -177,7 +177,7 @@ def routers(section: str, after_open: Callable[[Any, dict, str], None] | None = 
         """Every sign-up, newest first, with the messages that only went to the log (no email / SMS provider set up yet),
         so the operator can read the code to a tester."""
         logged: dict[str, list] = {}
-        for note in gw.rows(gc.notification.NOTIFICATIONS):
+        for note in gw.rows(gc.notification.NOTIFICATIONS, delivery="LOGGED"):
             ref = str(note.get("ref") or "")
             if ref.startswith("signup-") and note.get("delivery") == "LOGGED":
                 logged.setdefault(ref.split("-")[1], []).append({"channel": note.get("channel"), "to": note.get("recipient"),

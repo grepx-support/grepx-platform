@@ -10,7 +10,8 @@ import { state } from "./shell.js";
 
 const ICONS = { home: "home", jobs: "clipboard", dispatch: "send", fleet: "truck", drivers: "users", leave: "calendar", contractors: "truck", pricing: "coin",
   billing: "receipt", reports: "trend", customers: "users", transfers: "swap", imei: "search", crm: "trend", deals: "coin", setup: "settings", platform: "building",
-  owed: "alert", purchases: "cart", warehouse: "layout", approvals: "check", ai: "sparkle", seas: "cube", markets: "trend" };
+  owed: "alert", purchases: "cart", warehouse: "layout", approvals: "check", ai: "sparkle", seas: "cube", markets: "trend",
+  hiring: "user", people: "users", team: "users", money: "coin" };
 
 export const addAreaIcons = (more) => Object.assign(ICONS, more);
 export const area = (name) => state.product?.areas?.[name] || "var(--primary)";

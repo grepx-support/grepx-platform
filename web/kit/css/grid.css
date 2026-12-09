@@ -1,0 +1,186 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+
+/* DataGrid (web-react/src/grid): a toolbar (search, filter chips, undo, columns), the grid filling most of the page's
+   height, and a foot line (rows shown, totals, selection figures, saved state, cells not saved). Popovers for a
+   column's menu, columns and own columns; the list cell's search-as-you-type picker. */
+.gx-grid { display: flex; flex-direction: column; gap: 8px; }
+.gx-grid-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gx-grid-bar .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; background: var(--card); }
+.gx-grid-bar .chip.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+.gx-grid-bar .chip button { border: 0; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; color: var(--muted); }
+.gx-search { min-width: 240px; flex: 0 1 320px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+.gx-grow { flex: 1; }
+.gx-grid-box { height: calc(100vh - 280px); min-height: 440px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; position: relative; background: var(--card); }
+.gx-grid-engine { width: 100%; height: 100%; }
+.gx-grid-msg { margin: 0; padding: 16px; }
+.gx-grid-foot { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; }
+.gx-grid-foot .gx-sel { padding: 2px 8px; border-radius: 6px; background: var(--bg-2); }
+.gx-grid-foot .gx-state { margin-left: auto; color: var(--good, #047857); }
+.gx-grid-foot .gx-state.bad { color: var(--bad, #be123c); }
+.gx-marks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.gx-mark { border: 1px solid color-mix(in srgb, var(--bad, #be123c) 40%, transparent); background: color-mix(in srgb, var(--bad, #be123c) 7%, var(--card)); color: var(--ink); border-radius: 8px; padding: 3px 8px; font-size: 12.5px; cursor: pointer; text-align: left; }
+.gx-mark.needs { border-color: color-mix(in srgb, var(--warn, #b45309) 40%, transparent); background: color-mix(in srgb, var(--warn, #b45309) 8%, var(--card)); }
+.gx-pop { position: fixed; z-index: 10000; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18); max-height: 70vh; overflow: auto; font-size: 13px; }
+.gx-pop label { display: flex; flex-direction: column; gap: 3px; }
+.gx-pop-row label, .gx-values label { flex-direction: row; align-items: center; gap: 6px; }
+.gx-pop-title { font-size: 14px; }
+.gx-pop-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gx-pop-sec { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.gx-pop .btn.on { border-color: var(--primary); color: var(--primary); }
+.gx-pop .btn.danger { color: var(--bad, #be123c); }
+.gx-pop textarea { font-family: ui-monospace, monospace; font-size: 12.5px; }
+.gx-values { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; }
+.gx-values li { padding: 2px 0; }
+.gx-heads { display: flex; flex-wrap: wrap; gap: 4px; }
+.gx-heads .chip { border: 1px solid var(--line); background: var(--bg-2); border-radius: 999px; padding: 2px 8px; font-size: 12px; cursor: pointer; color: var(--ink); }
+.gx-pick { display: flex; flex-direction: column; min-width: 220px; max-width: 340px; background: var(--card, #fff); color: var(--ink, #111); border: 1px solid var(--line, #ddd); border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18); overflow: hidden; }
+.gx-pick input { border: 0; border-bottom: 1px solid var(--line, #ddd); padding: 8px 10px; font: inherit; outline: none; background: transparent; color: inherit; }
+.gx-pick ul { list-style: none; margin: 0; padding: 4px 0; max-height: 260px; overflow: auto; }
+.gx-pick li { padding: 6px 10px; cursor: pointer; font-size: 13px; }
+.gx-pick li.on { background: color-mix(in srgb, var(--primary, #2563eb) 12%, transparent); }
+.gx-pick li.muted { color: var(--muted, #6b7280); }
+
+/* Edit selection: the selected cells as a form in a panel (grid/EditSelection.jsx) */
+.gx-modal { position: fixed; inset: 0; z-index: 10001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.32); }
+.gx-modal-box { display: flex; flex-direction: column; gap: 10px; width: min(1100px, 100%); max-height: 90vh; padding: 16px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius, 12px); box-shadow: var(--shadow, 0 12px 32px rgba(15, 23, 42, 0.18)); }
+.gx-modal-head h2 { margin: 0; font-size: 1.05rem; }
+.gx-modal-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gx-edit-scroll { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm, 8px); }
+.gx-edit { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+.gx-edit th, .gx-edit td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; white-space: nowrap; }
+.gx-edit thead th, .gx-edit thead td { position: sticky; background: var(--card); z-index: 1; }
+.gx-edit thead tr:first-child th { top: 0; color: var(--muted); font-weight: 600; font-size: 12px; }
+.gx-edit thead tr.gx-edit-allrow > * { top: 29px; background: var(--bg, #f8fafc); }
+.gx-edit tbody th { color: var(--muted); font-weight: 500; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.gx-edit input, .gx-edit select, .gx-edit textarea { width: 100%; min-width: 110px; padding: 4px 6px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+.gx-edit td.changed input, .gx-edit td.changed select, .gx-edit td.changed textarea { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+.gx-edit td.bad input, .gx-edit td.bad select, .gx-edit td.bad textarea { border-color: var(--bad, #be123c); }
+.gx-edit-all { display: flex; gap: 4px; align-items: center; }
+.gx-edit-errors { margin: 0; color: var(--bad, #be123c); font-size: 13px; }
+/* a panel beside the grid (DataGrid side=) */
+.gx-grid-main.with-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+/* quick filter chips with counts (grid/QuickBar.jsx), group by, views */
+.gx-quick { display: flex; flex-direction: column; gap: 4px; }
+.gx-quick-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gx-quick-label { flex: none; width: 64px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.gx-quick-chips { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.gx-quick-row.many .gx-quick-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.gx-qchip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; min-height: 28px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.gx-qchip b { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gx-qchip:hover { border-color: var(--primary); }
+.gx-qchip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.gx-qchip.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
+.gx-qchip.on b { color: var(--primary); }
+.gx-qchip.warn:not(.on) b { color: var(--warn, #b45309); } .gx-qchip.bad:not(.on) b { color: var(--bad, #be123c); }
+.gx-qchip.zero { opacity: .55; }
+.gx-group { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.gx-group select { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; }
+.gx-views { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.gx-views li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; }
+.gx-views li.on { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.gx-views .link { border: 0; background: none; padding: 2px 0; font: inherit; color: var(--primary); cursor: pointer; text-align: left; }
+/* one row in the edit panel: a form, label beside each field */
+.gx-edit-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; overflow: auto; padding: 2px; }
+.gx-edit-form label { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; }
+.gx-edit-form label > span { color: var(--muted); }
+.gx-edit-form input, .gx-edit-form select, .gx-edit-form textarea { width: 100%; padding: 6px 8px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+.gx-edit-form label.changed input, .gx-edit-form label.changed select, .gx-edit-form label.changed textarea { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+.gx-edit-form label.bad input, .gx-edit-form label.bad select { border-color: var(--bad, #be123c); }
+/* the grid's right-click menu (grid/ContextMenu.jsx) */
+.gx-menu { position: fixed; z-index: 10002; display: flex; flex-direction: column; min-width: 240px; padding: 6px 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius, 8px); box-shadow: var(--shadow-lg, 0 8px 24px rgba(15, 23, 42, .18)); font-size: 13px; }
+.gx-menu button { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 7px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gx-menu button:hover, .gx-menu button:focus-visible { background: color-mix(in srgb, var(--primary) 10%, transparent); outline: none; }
+.gx-menu button[disabled] { color: var(--muted); opacity: .6; cursor: default; background: none; }
+.gx-menu kbd { font: inherit; font-size: 12px; color: var(--muted); }
+.gx-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+/* time picking (grid/timeCell.jsx, EditSelection TimeInput): type 930 or pick a quarter hour */
+.gx-times { list-style: none; margin: 0; padding: 4px 0; max-height: 260px; overflow: auto; }
+.gx-times li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 10px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.gx-times li.on, .gx-times li:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.gx-times small { color: var(--muted); }
+.gx-timepick { min-width: 180px; }
+.gx-timein { position: relative; display: block; }
+.gx-timein .gx-times { position: absolute; z-index: 3; left: 0; right: 0; top: calc(100% + 2px); background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
+
+/* rows being added, waiting for Save (DraftBar) */
+.gx-draft-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin: 4px 0; border: 1px solid var(--line, #e5e7eb);
+  border-left: 3px solid var(--primary, #2563eb); border-radius: 6px; background: var(--card, #fff); font-size: 13px; }
+
+/* the workbook page: export / import with approval */
+.wb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wb-actions p { flex-basis: 100%; margin: 4px 0 0; }
+.wb-sheet h3 { margin: 16px 0 6px; }
+.wb-part { margin: 4px 0; }
+.wb-part ul { margin: 6px 0 6px 18px; }
+.wb-changes { margin: 2px 0 6px 18px; font-size: 13px; }
+.wb-changes s { color: var(--muted); }
+.wb-decide { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+
+/* one row's form (grid/RowForm.jsx): header, the details highlighted, the fields to change in columns below */
+.gx-modal-box.gx-form { width: min(1080px, 100%); max-height: min(92vh, 940px); padding: 0; gap: 0; overflow: hidden; border-radius: 14px; }
+.gx-form-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 24px 14px; border-bottom: 1px solid var(--line); }
+.gx-form-titles { flex: 1; min-width: 0; }
+.gx-form-head h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.gx-form-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.gx-form-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.gx-form-sub { margin: 3px 0 0; font-size: 14px; color: var(--ink-2, var(--ink)); }
+.gx-form-key { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.gx-form-key code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink-2, var(--ink)); }
+.gx-form-copy { border: 0; background: none; padding: 2px 4px; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; border-radius: 4px; }
+.gx-form-close { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--muted);
+  font-size: 20px; line-height: 1; cursor: pointer; }
+.gx-form-close:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.gx-form-body { flex: 1; overflow: auto; padding: 16px 24px 20px; display: flex; flex-direction: column; gap: 16px; }
+.gx-form-alert { margin: 0; padding: 9px 14px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  background: color-mix(in srgb, var(--warn, #d97706) 12%, var(--card)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--warn, #d97706) 30%, transparent); }
+/* the details: read only, highlighted, compact */
+.gx-form-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 20px; margin: 0; padding: 14px 16px;
+  border-radius: 12px; background: color-mix(in srgb, var(--primary) 5%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); }
+.gx-form-details > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gx-form-details > div.wide { grid-column: span 2; }
+.gx-form-details span { font-size: 12px; color: var(--muted); }
+.gx-form-details b { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.gx-form-loading { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 13px; }
+/* every other field of the row: below the fields, quieter */
+.gx-form-more h3 { margin: 4px 0 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.gx-form-more > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); }
+.gx-form-more > div > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gx-form-more > div > div.wide { grid-column: span 2; }
+.gx-form-more span { font-size: 12px; color: var(--muted); }
+.gx-form-more b { font-size: 13px; font-weight: 400; color: var(--ink-2, var(--ink)); white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
+/* the fields to change: label above, three columns */
+.gx-form-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 16px; }
+.gx-form-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin: 0; }
+.gx-form-field.wide { grid-column: span 2; }
+@media (max-width: 560px) { .gx-form-field.wide { grid-column: 1 / -1; } }
+.gx-form-label { font-size: 13px; font-weight: 500; color: var(--ink-2, var(--ink)); }
+.gx-form-field.changed .gx-form-label::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--primary); vertical-align: middle; }
+.gx-form-field input, .gx-form-field select, .gx-form-field textarea { width: 100%; margin: 0; min-height: 38px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 400; box-shadow: none; }
+.gx-form-field textarea { min-height: 60px; resize: vertical; line-height: 1.45; }
+.gx-form-field input:focus, .gx-form-field select:focus, .gx-form-field textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.gx-form-field input::placeholder, .gx-form-field textarea::placeholder { color: var(--muted); opacity: .8; }
+.gx-form-field.changed input, .gx-form-field.changed select, .gx-form-field.changed textarea { border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); }
+.gx-form-field.bad input, .gx-form-field.bad select { border-color: var(--bad, #be123c); }
+.gx-form-why { color: var(--bad, #be123c); font-size: 12.5px; }
+.gx-form-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 24px; border-top: 1px solid var(--line); }
+.gx-form-foot .btn { min-height: 38px; padding: 0 16px; border-radius: 9px; }
+.gx-form-foot .gx-form-link { border-color: transparent; background: none; color: var(--primary); padding: 0 4px; font-weight: 600; }
+.gx-form-count { color: var(--muted); font-size: 13px; }
+@media (max-width: 560px) {
+  .gx-modal:has(.gx-form) { padding: 0; align-items: flex-end; }
+  .gx-modal-box.gx-form { max-height: 96vh; border-radius: 14px 14px 0 0; }
+  .gx-form-details { grid-template-columns: 1fr 1fr; }
+  .gx-form-details > div.wide { grid-column: 1 / -1; }
+}
+
+/* rows picked together and what can be done to them all (SelectionBar) */
+.gx-sel-bar { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
+  max-width: calc(100% - 24px); overflow-x: auto; white-space: nowrap; padding: 7px 8px 7px 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px;
+  background: var(--card, #fff); box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18); font-size: 13px; }
+.gx-sel-bar .btn { flex: none; }

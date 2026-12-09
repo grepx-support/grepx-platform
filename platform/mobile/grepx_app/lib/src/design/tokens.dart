@@ -4,11 +4,13 @@
 
 import 'package:flutter/material.dart';
 
-/// The design tokens every screen uses - one place for spacing, corners, motion and the system colours,
-/// so the whole app moves and reads like one product (the iOS feel on both iOS and Android).
+/// The design tokens every screen uses - one place for spacing, corners, motion and the system colours, so the whole
+/// app moves and reads like one product. Each phone gets its own look: Apple's on iPhone, Material 3 on Android
+/// (`context.apple`); screens ask the theme (context.background, cardColor, raised...) rather than a fixed colour.
 abstract final class Gap {
   static const xs = 4.0, s = 8.0, m = 12.0, l = 16.0, xl = 24.0, xxl = 32.0;
-  static const page = EdgeInsets.fromLTRB(16, 8, 16, 120);       // room for the floating tab bar
+  static const page = EdgeInsets.fromLTRB(16, 8, 16, 120);       // room for the floating tab bar (iPhone)
+  static const pageMaterial = EdgeInsets.fromLTRB(16, 8, 16, 24); // Android: the navigation bar sits below the page
 }
 
 abstract final class Corner {
@@ -35,6 +37,8 @@ abstract final class SystemColors {
   static Color secondaryText(Brightness b) => b == Brightness.dark ? const Color(0x99EBEBF5) : const Color(0x993C3C43);
 }
 
+bool isApple(TargetPlatform p) => p == TargetPlatform.iOS || p == TargetPlatform.macOS;
+
 /// Shortcuts from any widget: context.brand, context.dark, context.secondaryText...
 extension Look on BuildContext {
   ThemeData get theme => Theme.of(this);
@@ -42,7 +46,12 @@ extension Look on BuildContext {
   TextTheme get text => Theme.of(this).textTheme;
   Color get brand => Theme.of(this).colorScheme.primary;
   bool get dark => Theme.of(this).brightness == Brightness.dark;
-  Color get cardColor => SystemColors.card(Theme.of(this).brightness);
-  Color get secondaryText => SystemColors.secondaryText(Theme.of(this).brightness);
-  Color get separator => SystemColors.separator(Theme.of(this).brightness);
+  /// iPhone (and Mac): Apple's look and gestures; anything else: Material 3.
+  bool get apple => isApple(Theme.of(this).platform);
+  Color get background => Theme.of(this).scaffoldBackgroundColor;
+  Color get cardColor => Theme.of(this).cardTheme.color ?? SystemColors.card(Theme.of(this).brightness);
+  Color get raised => Theme.of(this).inputDecorationTheme.fillColor ?? SystemColors.raised(Theme.of(this).brightness);
+  Color get secondaryText => apple ? SystemColors.secondaryText(Theme.of(this).brightness) : Theme.of(this).colorScheme.onSurfaceVariant;
+  Color get separator => Theme.of(this).dividerTheme.color ?? SystemColors.separator(Theme.of(this).brightness);
+  EdgeInsets get pagePadding => apple ? Gap.page : Gap.pageMaterial;
 }
