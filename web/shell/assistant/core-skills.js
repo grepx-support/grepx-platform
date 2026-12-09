@@ -37,11 +37,36 @@ export const open = {
 const target = (t) => t.trim().replace(/^(open|go to|goto|take me to|show me the)\s+/i, "").replace(/\s+page$/i, "");
 const pages = (ctx) => ctx.pages().map((r) => ({ title: r.nav, href: `#${r.path}`, keywords: `${r.group || ""} ${r.keywords || ""}` }));
 
-/** When nothing fits: the pages that match the words, and what to ask. */
+const QUESTION = /^(what|who|whom|whose|which|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|will|any|list|show|summari[sz]e|explain|tell me)\b/i;
+/** An instruction rather than a question ("give the 9am DA job to Azman", "load my bookings"): worth letting the AI pick a skill. */
+export const instruction = (t) => !/\?\s*$/.test(t) && !QUESTION.test(t.trim()) && t.trim().split(/\s+/).length >= 2;
+
+/** The AI as the agent's brain: when no skill fits the words, it reads the skills this person may use (titles and
+ * examples) and picks one, with the message said as that skill's command - which then answers as if typed. The AI only
+ * chooses: a skill still shows what it will do and waits for "Do it" before anything changes. null: none fits. */
+export async function aiPick(t, me) {
+  const path = state.product?.ai?.route;
+  const tools = me.usable().filter((s) => s.examples?.length && !s.hidden).map((s) => ({ id: s.id, title: s.title || s.examples[0], examples: s.examples.slice(0, 3) }));
+  if (!path || !tools.length) return null;
+  const r = await api(path, { method: "POST", body: { message: t, tools } }).catch(() => null);
+  const j = r && r.job_id ? await waitForJob(r.job_id, { max: 90 }) : null;
+  const said = j && j.state === "done" ? String(j.answer || "").match(/\{[\s\S]*\}/) : null;
+  let pick = null;
+  try { pick = said ? JSON.parse(said[0]) : null; } catch (e) { pick = null; }
+  const skill = pick && me.usable().find((s) => s.id === pick.tool);
+  return skill ? { skill, text: String(pick.say || t).trim() || t } : null;
+}
+
+/** When nothing fits: an instruction goes to the skill the AI picks; a question to the AI; else the pages that match. */
 export const fallback = {
   id: "fallback",
   answer: async (t, ctx, me) => {
     const found = rank(t, pages(ctx)).slice(0, 4);
+    const picked = instruction(t) ? await aiPick(t, me) : null;
+    if (picked) {
+      const reply = await picked.skill.answer(picked.text, ctx, me);
+      return { ...reply, picked: picked.skill.title || picked.skill.id, fresh: false };
+    }
     if (state.product?.ai?.ask && t.trim().split(/\s+/).length >= 2) {      // a real question: the AI answers from this business's data
       const r = await api(state.product.ai.ask, { method: "POST", body: { question: t } }).catch(() => null);
       const j = r && r.job_id ? await waitForJob(r.job_id, { max: 120 }) : null;          // the AI answers as a job

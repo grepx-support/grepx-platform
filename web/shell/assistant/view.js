@@ -30,5 +30,6 @@ export function replyView(r, at = -1) {
     ${r.links?.length ? html`<div class="as-links">${r.links.map((l) => html`<a class="as-link" href="${l.href}">${icon("arrow", { size: 13 })} ${l.label}</a>`)}</div>` : ""}
     ${r.confirm ? confirmCard(r.confirm, at) : ""}
     ${r.chips?.length ? html`<div class="as-chips">${r.chips.map((c) => html`<button type="button" data-ask="${c}">${c}</button>`)}</div>` : ""}
+    ${r.picked ? html`<small class="as-picked" title="Your words matched no skill, so the AI chose this one">${icon("sparkle", { size: 11 })} AI chose: ${r.picked}</small>` : ""}
     ${r.cached ? html`<small class="as-cached" title="Answered from the last minute's data">${icon("bolt", { size: 11 })} instant</small>` : ""}</div>`;
 }

@@ -9,6 +9,8 @@
 //   { id, title, words: [...], examples: [...], perm?, test?(text) -> 0..1, answer(text, ctx) -> reply }
 // and a reply is { text, kpis?: [{label, value, tone?, href?}], items?: [{title, sub?, value?, tone?, href?}],
 //   chips?: [question...], links?: [{label, href}], go?: href } (go = open that page at once).
+// A skill that works on a file says how well it fits one: file?(file, text) -> 0..1, and gets it: answer(text, ctx, me, file)
+// (file = {name, size, data: data URL}). With a file, only such skills are asked; an answer about a file is never cached.
 import { TtlCache } from "./cache.js";
 import { context } from "./context.js";
 import { fit } from "./intent.js";
@@ -29,7 +31,8 @@ export class Assistant {
       .filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
   }
 
-  async answer(text) {
+  async answer(text, file = null) {
+    if (file) return this.withFile(text, file);
     const key = `answer:${text.trim().toLowerCase()}`;
     const hit = this.cache.get(key);
     if (hit) return { ...hit, cached: true };
@@ -42,6 +45,20 @@ export class Assistant {
       return { text: `I couldn't get that just now (${e.message || "error"}). Try again in a moment.`, tone: "bad" };
     }
     return this.cache.set(key, { ...reply, skill: skill.id }, reply.fresh === false ? 5 : 45);
+  }
+
+  /** A message with a file: the skill that fits the file best answers; none -> what files it can take. */
+  async withFile(text, file) {
+    const [best] = this.usable().filter((s) => s.file).map((skill) => ({ skill, score: skill.file(file, text) })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
+    if (!best) {
+      const kinds = this.usable().filter((s) => s.file && s.title).map((s) => s.title);
+      return { text: kinds.length ? `I can't use ${file.name} yet. Files I can work with: ${kinds.join(", ")}.` : `I can't work with files here yet.`, fresh: false };
+    }
+    try {
+      return { ...(await best.skill.answer(text, this.ctx, this, file)), skill: best.skill.id };
+    } catch (e) {
+      return { text: `I couldn't read ${file.name} (${e.message || "error"}).`, tone: "bad" };
+    }
   }
 
   /** Example questions for the person, from the skills they may use. */
