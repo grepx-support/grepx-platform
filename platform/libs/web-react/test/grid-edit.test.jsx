@@ -139,7 +139,7 @@ describe("one row in full, and rows picked together", () => {
   it("a row's form: a header, the id to copy, what is missing, the details highlighted, then the fields to change", async () => {
     const cols = COLS.map((c) => ({ ...c, group: c.key === "amt" ? "Money" : c.key === "no" ? undefined : "Booking" })).map((c) => (c.key === "no" ? { ...c, inForm: false } : c));
     const about = vi.fn(async (r) => [{ label: "Passenger", value: "Mr Lee", group: "Trip" }, { label: "Job ID", value: `id-${r.id}`, key: true },
-      { label: "Still needed", value: "pickup", role: "alert" }, { label: "Empty", value: "", group: "Trip" }]);
+      { label: "Still needed", value: "pickup", role: "alert" }, { label: "Empty", value: "", group: "Trip" }, { label: "Trace ID", value: "7a96", more: true }]);
     const heading = (r) => ({ title: r.no, subtitle: "Thu 3 Dec 2026", status: { label: "Pending", color: "#f59e0b" }, order: ["Money", "Booking"] });
     const { grid } = await open({ columns: cols, about, heading });
     await act(async () => { grid.p.onOpenRow(1); });
@@ -151,6 +151,7 @@ describe("one row in full, and rows picked together", () => {
     expect([...document.querySelectorAll(".gx-form-details span")].map((h) => h.textContent)).toEqual(["Passenger"]);
     expect([...document.querySelectorAll(".gx-form-field .gx-form-label")].map((h) => h.textContent)).toEqual(["Sales Amt", "Driver", "Date"]);   // in the groups' order
     expect(screen.queryByText("Empty")).toBeNull();
+    expect(screen.getByRole("region", { name: "Other fields" }).textContent).toBe("Other fieldsTrace ID7a96");   // every other field, after the ones to change
     expect(screen.queryByLabelText("Job")).toBeNull();                                      // inForm: false - it is the title
     expect(screen.getByLabelText("Driver").tagName).toBe("SELECT");
     expect(screen.getByText("Save").disabled).toBe(true);                                  // nothing changed yet

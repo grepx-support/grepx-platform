@@ -8,7 +8,8 @@
 // details that cannot be changed here, highlighted, in a compact grid (about(row) facts and the read-only columns), and
 // below them the fields to change in columns, label above each. Both follow the groups' order (col.group, fact.group,
 // heading(row).order); col.inForm === false leaves a column out (shown in the header instead); col.formHead: its label
-// here when the grid's own heading is a short sheet heading; about(row) adds read-only lines to a
+// here when the grid's own heading is a short sheet heading. Facts with more: true go last, under the fields ("Other
+// fields") - everything else the row has, so the form holds every field; about(row) adds read-only lines to a
 // section ({label, value, group}), the id ({key: true}) and what is missing ({role: "alert"}). Read-only values are
 // plain text, never an empty-looking box. Save puts every change back in one step (one undo); Esc / Cancel leaves it.
 import { useEffect, useMemo, useState } from "react";
@@ -36,7 +37,7 @@ export function sectionsOf(all, facts, order = []) {
   const ordered = [], by = new Map();
   const at = (name) => { const k = name || "Details"; if (!by.has(k)) { by.set(k, { title: k, cols: [], facts: [] }); ordered.push(k); } return by.get(k); };
   all.filter((c) => c.inForm !== false).forEach((c) => at(c.group).cols.push(c));
-  (facts || []).filter((f) => !f.key && !f.role && text(f.value)).forEach((f) => at(f.group).facts.push(f));
+  (facts || []).filter((f) => !f.key && !f.role && !f.more && text(f.value)).forEach((f) => at(f.group).facts.push(f));
   const rank = (k) => (order.includes(k) ? order.indexOf(k) : order.length + ordered.indexOf(k));
   return [...ordered].sort((a, b) => rank(a) - rank(b)).map((k) => by.get(k)).filter((s) => s.cols.length || s.facts.length);
 }
@@ -70,6 +71,7 @@ export function RowForm({ row, cols, all, get, heading, about, label, noun = "ro
   const details = groups.flatMap((g) => [...g.cols.filter((c) => !cols.includes(c)).map((c) => ({ label: c.formHead || c.head, value: text(display(c, get(row, c))) }))
     .filter((d) => d.value), ...g.facts.map((f) => ({ label: f.label, value: text(f.value), wide: text(f.value).length > 60 }))]);
   const editables = groups.flatMap((g) => g.cols.filter((c) => cols.includes(c)));
+  const more = (facts || []).filter((f) => f.more && text(f.value));
   const fields = [...editables.filter((c) => c.type !== "long"), ...editables.filter((c) => c.type === "long")];   // long text last, two columns wide: no gaps
   const line = (c) => {
     const j = cols.indexOf(c), changed = text(draft[cellId(0, c)]) !== text(start[cellId(0, c)]);
@@ -101,6 +103,11 @@ export function RowForm({ row, cols, all, get, heading, about, label, noun = "ro
             </section>) : null}
           {fields.length ? (
             <section className="gx-form-fields" aria-label={`Change this ${one}`}>{fields.map(line)}</section>) : null}
+          {more.length ? (
+            <section className="gx-form-more" aria-label="Other fields">
+              <h3>Other fields</h3>
+              <div>{more.map((d, i) => <div key={`${d.label}-${i}`} className={text(d.value).length > 60 || text(d.value).includes("\n") ? "wide" : ""}><span>{d.label}</span><b>{d.value}</b></div>)}</div>
+            </section>) : null}
         </div>
         <footer className="gx-form-foot">
           {actions.map((a) => (
