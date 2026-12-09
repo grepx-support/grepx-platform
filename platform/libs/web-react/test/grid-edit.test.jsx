@@ -112,16 +112,16 @@ describe("one row, and pasting from Excel", () => {
       load: async () => ({ cellOf: (col, value, o = {}) => ({ value, ...o }), GridView: (p) => { grid.p = p; return null; }, FormulaParser: class {} }) }));
     await act(async () => {});
     await act(async () => { grid.p.onOpenRow(1); });
-    expect(screen.getByText("Edit J-2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "J-2" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Sales Amt"), { target: { value: "130" } });
-    await act(async () => { fireEvent.click(screen.getByText("Put back")); });
+    await act(async () => { fireEvent.click(screen.getByText("Save")); });
     expect(onSave.mock.calls.map(([r, k, v]) => [r.id, k, v])).toEqual([["b", "amt", 130]]);
     await act(async () => { grid.p.onOpenRow(2); });                                   // the leave line: nothing to edit
     expect(screen.queryByText(/^Edit /, { selector: "h2" })).toBeNull();
     await act(async () => { grid.p.onSelect({ ranges: [{ x: 2, y: 3, width: 1, height: 1 }], rows: [], columns: [] }); });
     expect(screen.getByText("Edit row")).toBeTruthy();
     fireEvent.keyDown(container.firstChild, { key: "e", ctrlKey: true });
-    expect(screen.getByText("Edit J-3")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "J-3" })).toBeTruthy();
     expect(screen.getByLabelText("Driver").tagName).toBe("SELECT");
   });
 });
@@ -136,18 +136,26 @@ describe("one row in full, and rows picked together", () => {
     return { grid, onSave, ...out };
   };
 
-  it("a row's form shows its keys first (about), then every column - the read-only ones as text", async () => {
-    const about = vi.fn(async (r) => [{ label: "Passenger", value: "Mr Lee" }, { label: "Job ID", value: `id-${r.id}`, key: true }]);
-    const { grid } = await open({ about });
+  it("a row's form: a header, the id to copy, what is missing, then sections - read-only fields as text", async () => {
+    const cols = COLS.map((c) => ({ ...c, group: c.key === "amt" ? "Money" : c.key === "no" ? undefined : "Booking" })).map((c) => (c.key === "no" ? { ...c, inForm: false } : c));
+    const about = vi.fn(async (r) => [{ label: "Passenger", value: "Mr Lee", group: "Trip" }, { label: "Job ID", value: `id-${r.id}`, key: true },
+      { label: "Still needed", value: "pickup", role: "alert" }, { label: "Empty", value: "", group: "Trip" }]);
+    const heading = (r) => ({ title: r.no, subtitle: "Thu 3 Dec 2026", status: { label: "Pending", color: "#f59e0b" }, order: ["Money", "Booking"] });
+    const { grid } = await open({ columns: cols, about, heading });
     await act(async () => { grid.p.onOpenRow(1); });
     expect(about).toHaveBeenCalledWith(ROWS[1]);
-    const terms = [...document.querySelectorAll(".gx-edit-facts dt")].map((d) => d.textContent);
-    expect(terms).toEqual(["Job ID", "Passenger"]);                                         // the key first, whatever order it came in
-    expect(screen.getByText("id-b").closest("div").className).toBe("key");
-    expect(screen.getByLabelText("Job").tagName).toBe("OUTPUT");                            // read-only column: shown, not editable
-    expect(screen.getByLabelText("Job").textContent).toBe("J-2");
-    expect([...document.querySelectorAll(".gx-edit-form label > span")].map((s) => s.textContent)).toEqual(["Job", "Driver", "Sales Amt", "Date"]);
-    expect(screen.queryByText(/Left out/)).toBeNull();
+    expect(screen.getByRole("heading", { name: /J-2/ }).textContent).toBe("J-2Pending");
+    expect(screen.getByText("Thu 3 Dec 2026")).toBeTruthy();
+    expect(screen.getByText("id-b").tagName).toBe("CODE");
+    expect(screen.getByRole("note").textContent).toBe("Still needed: pickup");
+    expect([...document.querySelectorAll(".gx-form-section h3")].map((h) => h.textContent)).toEqual(["Money", "Booking", "Trip"]);
+    expect(screen.queryByText("Empty")).toBeNull();
+    expect(screen.queryByLabelText("Job")).toBeNull();                                      // inForm: false - it is the title
+    expect(screen.getByLabelText("Driver").tagName).toBe("SELECT");
+    expect(screen.getByText("Save").disabled).toBe(true);                                  // nothing changed yet
+    fireEvent.change(screen.getByLabelText("Sales Amt"), { target: { value: "125" } });
+    expect(screen.getByText("1 change")).toBeTruthy();
+    expect(screen.getByText("Sales Amt").closest("label").className).toContain("changed");
   });
 
   it("rows picked by their numbers get a bar: Edit them all and the page's own actions, also on the right-click menu", async () => {
@@ -172,6 +180,7 @@ describe("one row in full, and rows picked together", () => {
     expect(openOne.mock.calls[0][0].map((r) => r.id)).toEqual(["c"]);
     await act(async () => { grid.p.onOpenRow(0); });
     expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();                    // a single-row action at the foot of its form
+    expect(screen.getByLabelText("Job").textContent).toBe("J-1");                          // a read-only column: text, not a box
   });
 });
 

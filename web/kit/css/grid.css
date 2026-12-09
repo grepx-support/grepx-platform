@@ -120,15 +120,54 @@
 .wb-changes s { color: var(--muted); }
 .wb-decide { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 
-/* one row's form (EditSelection): its id and number first, read-only fields as text */
-.gx-edit-one { display: flex; flex-direction: column; gap: 12px; overflow: auto; }
-.gx-edit-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; margin: 0; padding: 8px 10px;
-  border: 1px solid var(--line); border-radius: 6px; background: var(--card-2, var(--bg)); font-size: 13px; }
-.gx-edit-facts > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; }
-.gx-edit-facts dt { color: var(--muted); }
-.gx-edit-facts dd { margin: 0; overflow-wrap: anywhere; }
-.gx-edit-facts > div.key dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-.gx-edit-form label.ro output { display: block; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); min-height: 1.4em; }
+/* one row's form (grid/RowForm.jsx): an Apple-style sheet - header, grouped sections, one field per line */
+.gx-modal-box.gx-form { width: min(680px, 100%); max-height: min(92vh, 900px); padding: 0; gap: 0; overflow: hidden; border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.gx-form-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+.gx-form-titles { flex: 1; min-width: 0; }
+.gx-form-head h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.gx-form-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.gx-form-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.gx-form-sub { margin: 4px 0 0; font-size: 15px; color: var(--ink-2, var(--ink)); }
+.gx-form-key { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.gx-form-key code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink-2, var(--ink)); }
+.gx-form-copy { border: 0; background: none; padding: 2px 4px; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; border-radius: 4px; }
+.gx-form-close { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted);
+  font-size: 20px; line-height: 1; cursor: pointer; }
+.gx-form-close:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.gx-form-body { flex: 1; overflow: auto; padding: 8px 24px 20px; }
+.gx-form-alert { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  background: color-mix(in srgb, var(--warn, #d97706) 12%, var(--card)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--warn, #d97706) 30%, transparent); }
+.gx-form-section h3 { margin: 20px 0 6px 14px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.gx-form-group { background: var(--card); border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }
+.gx-form-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 44px; padding: 4px 14px; margin: 0; font-size: 15px; position: relative; }
+.gx-form-row + .gx-form-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--line); }
+.gx-form-label { color: var(--ink); font-weight: 500; }
+.gx-form-row.changed .gx-form-label::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: var(--primary); vertical-align: middle; }
+.gx-form-ctl { display: block; min-width: 0; }
+.gx-form-value { color: var(--muted); overflow-wrap: anywhere; padding: 8px 11px; line-height: 1.45; }
+.gx-form-ctl input, .gx-form-ctl select, .gx-form-ctl textarea { width: 100%; margin: 0; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--ink); font: inherit; font-size: 15px; box-shadow: none; }
+.gx-form-ctl textarea { min-height: 64px; resize: vertical; line-height: 1.45; }
+.gx-form-ctl input:hover, .gx-form-ctl select:hover, .gx-form-ctl textarea:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.gx-form-ctl input:focus, .gx-form-ctl select:focus, .gx-form-ctl textarea:focus { outline: none; border-color: var(--primary); background: var(--card);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent); }
+.gx-form-ctl input, .gx-form-ctl select, .gx-form-ctl textarea { font-weight: 500; }
+.gx-form-ctl input::placeholder, .gx-form-ctl textarea::placeholder { color: var(--muted); font-weight: 400; opacity: .8; }
+.gx-form-row.bad .gx-form-ctl input, .gx-form-row.bad .gx-form-ctl select { border-color: var(--bad, #be123c); }
+.gx-form-why { display: block; padding: 0 10px 6px; color: var(--bad, #be123c); font-size: 13px; }
+.gx-form-loading { margin: 16px 14px 0; color: var(--muted); font-size: 14px; }
+.gx-form-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 24px; background: var(--card); border-top: 1px solid var(--line); }
+.gx-form-foot .btn { min-height: 40px; padding: 0 18px; border-radius: 10px; font-size: 15px; }
+.gx-form-foot .gx-form-link { border-color: transparent; background: none; color: var(--primary); padding: 0 6px; font-weight: 600; }
+.gx-form-count { color: var(--muted); font-size: 13px; }
+@media (max-width: 560px) {
+  .gx-modal:has(.gx-form) { padding: 0; align-items: flex-end; }
+  .gx-modal-box.gx-form { max-height: 96vh; border-radius: 16px 16px 0 0; }
+  .gx-form-row { grid-template-columns: 1fr; gap: 0; padding: 8px 14px; }
+  .gx-form-ctl input, .gx-form-ctl select, .gx-form-ctl textarea, .gx-form-value { padding-left: 0; }
+}
 
 /* rows picked together and what can be done to them all (SelectionBar) */
 .gx-sel-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; margin: 4px 0; border: 1px solid var(--line, #e5e7eb);

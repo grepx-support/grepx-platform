@@ -11,7 +11,7 @@
 // Cells not saved turn red with the reason under the grid. Edit selection: the selected rows x columns open in a panel,
 // change them there (a whole column at once, or one by one, or paste a block from Excel) and put them back in one step
 // (one undo). One row opens whole: double-click its row number or any read-only (grey) cell, or "Edit row" / Ctrl+E on
-// any of its cells - every column (read-only ones shown, not editable) and, first, what about(row) tells (its id, number).
+// any of its cells - a form in sections (below), read-only fields shown as text.
 // Rows picked together (row numbers with Shift / Ctrl, or a block down a column) get a bar: Edit them all, and the page's
 // own rowActions [{ label | (rows) => label, run(rows, grid), off?(rows) -> why not, danger?, single? }] (also on the
 // right-click menu; single: only for one row, and offered in its form too).
@@ -21,7 +21,9 @@
 //     rows={list} rowKey={(r) => r.id} onSave={(row, key, value) => item?} onAdd={(values) => item} label="Jobs" noun="jobs"
 //     describe={(row) => row.job_no} side={<aside …/>} />     describe: how a row is named in Edit selection; side: a panel beside the grid
 //     (or side={(rows) => …} - drawn again with the rows as they are now, edits included)
-//     about={(row) => [{ label, value, key? }] or a Promise of it}: read-only facts first in a row's form (key: an id)
+//     A row's form (RowForm, laid out like an Apple settings sheet): columns go to sections by col.group (inForm: false
+//     leaves one out), heading={(row) => ({ title, subtitle, status: { label, color } })} its header, about={(row) =>
+//     [{ label, value, group?, key?, role?: "alert" }] or a Promise}: read-only lines, its id (key) and what is missing (alert)
 // For a busy day (500 jobs): quick={[{ id, label, one?, items: [{ id, label, test(row), tone? }] }]} chips with counts
 // (initialQuick picks some at start), groupable={["pickup_date", "driver_id"]} "Group by" with heading lines that fold
 // (groupNote(rows) -> words on each heading), rowTone={(row) => "warn" | "bad" | "muted" | "good" | ""} a light tint per row,
@@ -35,6 +37,7 @@ import { asText, copyOf, toClear } from "./clip.js";
 import { ColumnMenu } from "./ColumnMenu.jsx";
 import { ContextMenu } from "./ContextMenu.jsx";
 import { EditSelection, labeller } from "./EditSelection.jsx";
+import { RowForm } from "./RowForm.jsx";
 import { DraftBar } from "./DraftBar.jsx";
 import { SelectionBar } from "./SelectionBar.jsx";
 import { Footer } from "./Footer.jsx";
@@ -66,7 +69,7 @@ function usePrefs(label) {
 const NO_SHARED = { list: [], canSet: false, save: async () => {} }, NONE = [], NOTHING = {};
 
 export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, readOnly = false, label = "Grid", noun = "rows", height, describe, side = null,
-  quick = NONE, initialQuick = NOTHING, groupable = NONE, groupNote = null, rowTone = null, actions = NONE, shared = NO_SHARED, about = null, rowActions = NONE, load = openEngine }) {
+  quick = NONE, initialQuick = NOTHING, groupable = NONE, groupNote = null, rowTone = null, actions = NONE, shared = NO_SHARED, about = null, heading = null, rowActions = NONE, load = openEngine }) {
   const store = useMemo(() => new RowStore(rows, rowKey, { kept: loadDrafts(slug(label)), keep: (d) => saveDrafts(slug(label), d) }), []); // eslint-disable-line react-hooks/exhaustive-deps -- opens once (see above)
   const [version, setVersion] = useState(0);
   const [marks, setMarks] = useState([]);
@@ -247,8 +250,10 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
         onHide={() => { setPrefs({ hidden: [...prefs.hidden, menuCol.key] }); setMenu(null); }} onFreeze={() => { setPrefs({ freeze: menu.c + 1 }); setMenu(null); }}
         onEditOwn={() => { setOwnAt({ at: menu.at, start: prefs.own.find((o) => o.key === menuCol.key) }); setMenu(null); }}
         onRemoveOwn={() => { setPrefs({ own: prefs.own.filter((o) => o.key !== menuCol.key) }); setMenu(null); }} onClose={() => setMenu(null)} /> : null}
-      {editing ? <EditSelection items={editing.items} cols={editing.cols} all={editing.all} about={editing.all ? about : null} get={valueOf} noun={noun} label={describe || labeller(shown, valueOf)}
-        actions={editing.all ? actionsOn(saved(editing.items), true) : NONE}
+      {editing?.all ? <RowForm row={editing.items[0]} cols={editing.cols} all={editing.all} get={valueOf} heading={heading} about={about} noun={noun}
+        label={describe || labeller(shown, valueOf)} actions={actionsOn(saved(editing.items), true)} onClose={() => setEditing(null)}
+        onApply={(changes) => queue.editMany(changes.map((c) => ({ rowKey: keyOf(c.row), key: c.key, value: c.value })))} /> : null}
+      {editing && !editing.all ? <EditSelection items={editing.items} cols={editing.cols} get={valueOf} noun={noun} label={describe || labeller(shown, valueOf)}
         skipped={{ rows: editing.skippedRows, cols: editing.skippedCols }} onClose={() => setEditing(null)}
         onApply={(changes) => queue.editMany(changes.map((c) => ({ rowKey: keyOf(c.row), key: c.key, value: c.value })))} /> : null}
       {ctx ? <ContextMenu at={ctx} items={menuItems(ctx.t)} onClose={() => setCtx(null)} /> : null}

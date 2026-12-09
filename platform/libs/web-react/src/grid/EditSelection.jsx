@@ -6,9 +6,8 @@
 // "Edit selection": the selected rows x columns of a grid opened in a panel as a small form - lists as dropdowns, dates
 // and times with pickers. Set a whole column at once (the top line), change cells one by one, or paste a block copied
 // from Excel into any cell (it fills right and down), then Put back: every change goes into the grid in one step (one
-// undo) and is saved to its item like a typed cell. One row opens as a form (every field, label beside it): first what
-// about(row) tells (its id and number - keys first), then every column in the grid's order, the read-only ones shown as
-// text; the page's actions for one row (open it in full...) at the foot. Esc / Cancel leaves the grid as it was.
+// undo) and is saved to its item like a typed cell. One row opens as a form (every field, label beside it). Esc / Cancel
+// leaves the grid as it was.
 import { useEffect, useMemo, useState } from "react";
 import { display, parseTime } from "./cells.js";
 import { suggest } from "./times.js";
@@ -64,34 +63,8 @@ function SetAll({ col, onSet }) {
     </div>);
 }
 
-/** about(row) -> [{label, value, key?}] or a Promise of it: null while it comes, [] when there is nothing (or it failed). */
-function useFacts(about, row) {
-  const [facts, setFacts] = useState(null);
-  useEffect(() => {
-    if (!about || !row) return undefined;
-    let gone = false;
-    Promise.resolve().then(() => about(row)).then((f) => { if (!gone) setFacts(Array.isArray(f) ? f : []); }, () => { if (!gone) setFacts([]); });
-    return () => { gone = true; };
-  }, [about, row]);
-  return facts;
-}
-
-const shownValue = (v) => (v === "" || v === null || v === undefined ? "-" : typeof v === "object" ? JSON.stringify(v) : String(v));
-
-/** What a row is, before its fields: keys (id, number) first and marked, then the rest - read only. */
-function Facts({ facts }) {
-  if (facts === null) return <p className="gx-edit-facts muted">Loading the details…</p>;
-  if (!facts.length) return null;
-  const ordered = [...facts.filter((f) => f.key), ...facts.filter((f) => !f.key)];
-  return (
-    <dl className="gx-edit-facts" aria-label="Details">{ordered.map((f) => (
-      <div key={f.label} className={f.key ? "key" : ""}><dt>{f.label}</dt><dd>{shownValue(f.value)}</dd></div>))}
-    </dl>);
-}
-
-/** Props: items (rows), cols, get(row, col), label(row) (what names a row: job no., date), skipped {rows, cols}, onApply(changes) -> n, onClose.
- * One row: all (every column shown, read-only ones as text), about(row) (facts first), actions [{label, run, off, danger}] at the foot. */
-export function EditSelection({ items, cols, all = null, about = null, actions = [], get, label, skipped = {}, noun = "rows", onApply, onClose }) {
+/** Props: items (rows), cols, get(row, col), label(row) (what names a row: job no., date), skipped {rows, cols}, onApply(changes) -> n, onClose. */
+export function EditSelection({ items, cols, get, label, skipped = {}, noun = "rows", onApply, onClose }) {
   const start = useMemo(() => draftOf(items, cols, get), [items, cols, get]);
   const [draft, setDraft] = useState(start), [errors, setErrors] = useState([]);
   const one = items.length <= ONE_BY_ONE;
@@ -109,25 +82,16 @@ export function EditSelection({ items, cols, all = null, about = null, actions =
     <ValueInput col={c} value={draft[cellId(i, c)]} label={items.length === 1 ? c.head : `${c.head}, ${label(items[i])}`}
       onChange={(v) => setDraft((d) => ({ ...d, [cellId(i, c)]: v }))} onPasteBlock={(t) => setDraft((d) => pasteInto(d, items, cols, i, j, t))} />);
   const single = items.length === 1;
-  const facts = useFacts(single ? about : null, items[0]);
-  const formCols = single && all ? all : cols;
   return (
     <div className="gx-modal" role="dialog" aria-modal="true" aria-label="Edit selection" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="gx-modal-box">
         <header className="gx-modal-head">
           <h2>{single ? `Edit ${label(items[0])}` : `Edit ${items.length} ${noun} × ${cols.length} column${cols.length === 1 ? "" : "s"}`}</h2>
-          {!(single && all) && (skipped.rows || skipped.cols) ? <small className="muted">Left out (cannot be changed here): {skipped.rows ? `${skipped.rows} rows` : ""}{skipped.rows && skipped.cols ? ", " : ""}{skipped.cols ? `${skipped.cols} columns` : ""}</small> : null}
+          {skipped.rows || skipped.cols ? <small className="muted">Left out (cannot be changed here): {skipped.rows ? `${skipped.rows} rows` : ""}{skipped.rows && skipped.cols ? ", " : ""}{skipped.cols ? `${skipped.cols} columns` : ""}</small> : null}
         </header>
         {single ? (
-          <div className="gx-edit-one">
-            {about ? <Facts facts={facts} /> : null}
-            <div className="gx-edit-form">{formCols.map((c) => {
-              const j = cols.indexOf(c);
-              return j < 0
-                ? <label key={c.key} className="ro"><span>{c.head}</span><output aria-label={c.head}>{shownValue(display(c, get(items[0], c)))}</output></label>
-                : <label key={c.key} className={cls(0, c)}><span>{c.head}</span>{field(0, c, j)}</label>;
-            })}
-            </div>
+          <div className="gx-edit-form">{cols.map((c, j) => (
+            <label key={c.key} className={cls(0, c)}><span>{c.head}</span>{field(0, c, j)}</label>))}
           </div>) : (
         <div className="gx-edit-scroll">
           <table className="gx-edit">
@@ -146,10 +110,8 @@ export function EditSelection({ items, cols, all = null, about = null, actions =
         <footer className="gx-modal-foot">
           <small className="muted">{changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"} - each saved to its ${noun.replace(/s$/, "")}; one Undo takes them all back.` : single ? "Change any field, then Put back." : "Tip: paste a block copied from Excel into a cell - it fills right and down."}</small>
           <span className="gx-grow" />
-          {actions.map((a) => (
-            <button key={a.label} type="button" className={`btn ${a.danger ? "danger" : ""}`} disabled={!!a.off} title={a.off || a.title || ""} onClick={() => { onClose(); a.run(); }}>{a.label}</button>))}
-          <button type="button" className="btn" onClick={onClose}>{cols.length ? "Cancel" : "Close"}</button>
-          {cols.length ? <button type="button" className="btn primary" disabled={!changes.length} onClick={put}>Put back</button> : null}
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn primary" disabled={!changes.length} onClick={put}>Put back</button>
         </footer>
       </div>
     </div>);
