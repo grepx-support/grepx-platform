@@ -3,11 +3,12 @@
  * This file is part of the GrepX platform and is proprietary and confidential.
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
-// One row of a grid opened as a form (double-click its row number or a grey cell, Ctrl+E): laid out like an Apple
-// settings sheet - a header that says what it is (title, a state pill, one line under it, its id to copy), what is
-// still missing in a banner, then grouped sections, one field per line, label beside it. Columns go to their section
-// (col.group, in the order heading(row).order gives; col.inForm === false leaves one out - shown in the header instead;
-// col.formHead: its label here when the grid's own heading is a short sheet heading); about(row) adds read-only lines to a
+// One row of a grid opened as a form (double-click its row number or a grey cell, Ctrl+E): a header that says what it
+// is (title, a state pill, one line under it, its id to copy), what is still missing in a banner, then two blocks - the
+// details that cannot be changed here, highlighted, in a compact grid (about(row) facts and the read-only columns), and
+// below them the fields to change in columns, label above each. Both follow the groups' order (col.group, fact.group,
+// heading(row).order); col.inForm === false leaves a column out (shown in the header instead); col.formHead: its label
+// here when the grid's own heading is a short sheet heading; about(row) adds read-only lines to a
 // section ({label, value, group}), the id ({key: true}) and what is missing ({role: "alert"}). Read-only values are
 // plain text, never an empty-looking box. Save puts every change back in one step (one undo); Esc / Cancel leaves it.
 import { useEffect, useMemo, useState } from "react";
@@ -15,7 +16,7 @@ import { display } from "./cells.js";
 import { ValueInput } from "./EditSelection.jsx";
 import { cellId, changesOf, draftOf, pasteInto } from "./selection.js";
 
-const HINT = { select: "Choose…", time: "e.g. 930", date: "", long: "Add a note", money: "0.00", number: "0" };   // what an empty field says, so it reads as a field
+const HINT = { select: "Choose…", time: "e.g. 930", money: "0.00" };   // what an empty field says, so it reads as a field
 const text = (v) => (v === "" || v === null || v === undefined ? "" : String(v));
 
 /** about(row) -> facts, or a Promise of them: null while they come, [] when there are none (or it failed). */
@@ -30,7 +31,7 @@ function useFacts(about, row) {
   return facts;
 }
 
-/** The sections in order: the columns' groups as the grid has them, then any group only the facts name. */
+/** The groups in order (heading's order first, then as the columns and facts name them), each with its columns and facts. */
 export function sectionsOf(all, facts, order = []) {
   const ordered = [], by = new Map();
   const at = (name) => { const k = name || "Details"; if (!by.has(k)) { by.set(k, { title: k, cols: [], facts: [] }); ordered.push(k); } return by.get(k); };
@@ -65,18 +66,19 @@ export function RowForm({ row, cols, all, get, heading, about, label, noun = "ro
   const why = Object.fromEntries(errors.map((e) => [e.key, e.why]));
   const keys = (facts || []).filter((f) => f.key && text(f.value)), alerts = (facts || []).filter((f) => f.role === "alert" && text(f.value));
   const one = noun.replace(/s$/, "");
+  const groups = sectionsOf(all, facts, head.order);
+  const details = groups.flatMap((g) => [...g.cols.filter((c) => !cols.includes(c)).map((c) => ({ label: c.formHead || c.head, value: text(display(c, get(row, c))) }))
+    .filter((d) => d.value), ...g.facts.map((f) => ({ label: f.label, value: text(f.value), wide: text(f.value).length > 60 }))]);
+  const editables = groups.flatMap((g) => g.cols.filter((c) => cols.includes(c)));
+  const fields = [...editables.filter((c) => c.type !== "long"), ...editables.filter((c) => c.type === "long")];   // long text last, two columns wide: no gaps
   const line = (c) => {
-    const j = cols.indexOf(c);
-    if (j < 0) return <div key={c.key} className="gx-form-row ro"><span className="gx-form-label">{c.formHead || c.head}</span><span className="gx-form-value" aria-label={c.formHead || c.head}>{text(display(c, get(row, c))) || "—"}</span></div>;
-    const changed = text(draft[cellId(0, c)]) !== text(start[cellId(0, c)]);
+    const j = cols.indexOf(c), changed = text(draft[cellId(0, c)]) !== text(start[cellId(0, c)]);
     return (
-      <label key={c.key} className={`gx-form-row ${changed ? "changed" : ""} ${why[c.key] ? "bad" : ""}`}>
+      <label key={c.key} className={`gx-form-field ${c.type === "long" ? "wide" : ""} ${changed ? "changed" : ""} ${why[c.key] ? "bad" : ""}`}>
         <span className="gx-form-label">{c.formHead || c.head}</span>
-        <span className="gx-form-ctl">
-          <ValueInput col={c} value={draft[cellId(0, c)]} label={c.formHead || c.head} placeholder={HINT[c.type] || "Add"} onChange={(v) => setDraft((d) => ({ ...d, [cellId(0, c)]: v }))}
-            onPasteBlock={(t) => setDraft((d) => pasteInto(d, items, cols, 0, j, t))} />
-          {why[c.key] ? <small className="gx-form-why">{why[c.key]}</small> : null}
-        </span>
+        <ValueInput col={c} value={draft[cellId(0, c)]} label={c.formHead || c.head} placeholder={HINT[c.type] || ""}
+          onChange={(v) => setDraft((d) => ({ ...d, [cellId(0, c)]: v }))} onPasteBlock={(t) => setDraft((d) => pasteInto(d, items, cols, 0, j, t))} />
+        {why[c.key] ? <small className="gx-form-why">{why[c.key]}</small> : null}
       </label>);
   };
   return (
@@ -92,15 +94,13 @@ export function RowForm({ row, cols, all, get, heading, about, label, noun = "ro
         </header>
         <div className="gx-form-body">
           {alerts.map((a) => <p key={a.label} className="gx-form-alert" role="note"><b>{a.label}:</b> {a.value}</p>)}
-          {sectionsOf(all, facts, head.order).map((s) => (
-            <section key={s.title} className="gx-form-section" aria-label={s.title}>
-              <h3>{s.title}</h3>
-              <div className="gx-form-group">
-                {s.cols.map(line)}
-                {s.facts.map((f, i) => <div key={`${f.label}-${i}`} className="gx-form-row ro"><span className="gx-form-label">{f.label}</span><span className="gx-form-value">{text(f.value)}</span></div>)}
-              </div>
-            </section>))}
-          {facts === null ? <p className="gx-form-loading">Loading the rest of this {one}…</p> : null}
+          {details.length || facts === null ? (
+            <section className="gx-form-details" aria-label="Details">
+              {details.map((d, i) => <div key={`${d.label}-${i}`} className={d.wide ? "wide" : ""}><span>{d.label}</span><b>{d.value}</b></div>)}
+              {facts === null ? <p className="gx-form-loading">Loading the details…</p> : null}
+            </section>) : null}
+          {fields.length ? (
+            <section className="gx-form-fields" aria-label={`Change this ${one}`}>{fields.map(line)}</section>) : null}
         </div>
         <footer className="gx-form-foot">
           {actions.map((a) => (

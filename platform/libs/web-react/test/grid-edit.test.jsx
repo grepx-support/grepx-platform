@@ -136,7 +136,7 @@ describe("one row in full, and rows picked together", () => {
     return { grid, onSave, ...out };
   };
 
-  it("a row's form: a header, the id to copy, what is missing, then sections - read-only fields as text", async () => {
+  it("a row's form: a header, the id to copy, what is missing, the details highlighted, then the fields to change", async () => {
     const cols = COLS.map((c) => ({ ...c, group: c.key === "amt" ? "Money" : c.key === "no" ? undefined : "Booking" })).map((c) => (c.key === "no" ? { ...c, inForm: false } : c));
     const about = vi.fn(async (r) => [{ label: "Passenger", value: "Mr Lee", group: "Trip" }, { label: "Job ID", value: `id-${r.id}`, key: true },
       { label: "Still needed", value: "pickup", role: "alert" }, { label: "Empty", value: "", group: "Trip" }]);
@@ -148,7 +148,8 @@ describe("one row in full, and rows picked together", () => {
     expect(screen.getByText("Thu 3 Dec 2026")).toBeTruthy();
     expect(screen.getByText("id-b").tagName).toBe("CODE");
     expect(screen.getByRole("note").textContent).toBe("Still needed: pickup");
-    expect([...document.querySelectorAll(".gx-form-section h3")].map((h) => h.textContent)).toEqual(["Money", "Booking", "Trip"]);
+    expect([...document.querySelectorAll(".gx-form-details span")].map((h) => h.textContent)).toEqual(["Passenger"]);
+    expect([...document.querySelectorAll(".gx-form-field .gx-form-label")].map((h) => h.textContent)).toEqual(["Sales Amt", "Driver", "Date"]);   // in the groups' order
     expect(screen.queryByText("Empty")).toBeNull();
     expect(screen.queryByLabelText("Job")).toBeNull();                                      // inForm: false - it is the title
     expect(screen.getByLabelText("Driver").tagName).toBe("SELECT");
@@ -180,7 +181,7 @@ describe("one row in full, and rows picked together", () => {
     expect(openOne.mock.calls[0][0].map((r) => r.id)).toEqual(["c"]);
     await act(async () => { grid.p.onOpenRow(0); });
     expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();                    // a single-row action at the foot of its form
-    expect(screen.getByLabelText("Job").textContent).toBe("J-1");                          // a read-only column: text, not a box
+    expect(document.querySelector(".gx-form-details").textContent).toBe("JobJ-1");           // a read-only column: a detail, not a box
   });
 });
 
