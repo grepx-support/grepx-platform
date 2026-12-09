@@ -180,5 +180,7 @@
 }
 
 /* rows picked together and what can be done to them all (SelectionBar) */
-.gx-sel-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; margin: 4px 0; border: 1px solid var(--line, #e5e7eb);
-  border-left: 3px solid var(--primary, #2563eb); border-radius: 6px; background: color-mix(in srgb, var(--primary, #2563eb) 5%, var(--card, #fff)); font-size: 13px; }
+.gx-sel-bar { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
+  max-width: calc(100% - 24px); overflow-x: auto; white-space: nowrap; padding: 7px 8px 7px 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px;
+  background: var(--card, #fff); box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18); font-size: 13px; }
+.gx-sel-bar .btn { flex: none; }

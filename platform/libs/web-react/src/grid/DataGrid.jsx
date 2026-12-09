@@ -12,7 +12,8 @@
 // change them there (a whole column at once, or one by one, or paste a block from Excel) and put them back in one step
 // (one undo). One row opens whole: double-click its row number or any read-only (grey) cell, or "Edit row" / Ctrl+E on
 // any of its cells - a form in sections (below), read-only fields shown as text.
-// Rows picked together (row numbers with Shift / Ctrl, or a block down a column) get a bar: Edit them all, and the page's
+// Rows picked together (row numbers with Shift / Ctrl, or a block down a column) get a bar floating over the grid's foot
+// (nothing above it moves): Edit them all, and the page's
 // own rowActions [{ label | (rows) => label, run(rows, grid), off?(rows) -> why not, danger?, single? }] (also on the
 // right-click menu; single: only for one row, and offered in its form too).
 // Right-click: Copy, Cut, Paste, Edit, Add a row, Duplicate, Clear - as in Excel (the keys work too); "+ Row" adds one.
@@ -228,8 +229,6 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
         groupable={groupable.map((k) => all.find((c) => c.key === k)).filter(Boolean)} groupBy={groupBy} onGroup={(k) => { setGroupBy(k); setFolded(new Set()); }}
         views={{ mine: prefs.views || [], shared: shared.list, canShare: shared.canSet, current, onOpen: openView, onSave: saveView, onRemove: removeView }}
         actions={actions.map((a) => ({ ...a, run: () => a.run(grid) }))} onAddRow={canAdd ? () => addRow() : null} />
-      <SelectionBar count={pickedRows.length} noun={noun} actions={actionsOn(saved(pickedRows))} onClear={unpick}
-        onEdit={editable && pickedRows.some((r) => !r.readOnly) ? () => openRows(pos.rows, picked.rows.length || pos.rows.length === 1 ? everyCol : pos.cols) : null} />
       <DraftBar count={drafts.length} saving={savingNew} noun={noun} onSave={saveNew} onDiscard={() => queue.discard()} />
       <QuickBar groups={quick} on={quickOn} counts={qCounts} onChange={(n) => { setQuickOn(n); setCurrent(""); }} />
       <div className={`gx-grid-main ${side ? "with-side" : ""}`}>
@@ -240,6 +239,8 @@ export function DataGrid({ columns, rows, rowKey = (r) => r.id, onSave, onAdd, r
             onAppend={canAdd ? () => queue.store.addDraft() : undefined} freeze={prefs.freeze} api={api} readOnly={readOnly && !prefs.own.length}
             onHeaderMenu={(c, b) => setMenu({ c, at: { x: b.x, y: b.y + b.height } })} onRange={onRange} onSelect={setPicked}
             onResize={(key, w) => setPrefs({ widths: { ...prefs.widths, [key]: w } })} onMoved={(f, t) => setPrefs({ order: moved(shown, all, f, t) })} />)}
+          <SelectionBar count={pickedRows.length} noun={noun} actions={actionsOn(saved(pickedRows))} onClear={unpick}
+            onEdit={editable && pickedRows.some((r) => !r.readOnly) ? () => openRows(pos.rows, picked.rows.length || pos.rows.length === 1 ? everyCol : pos.cols) : null} />
       </div>
       {typeof side === "function" ? side(store.rows) : side}
       </div>

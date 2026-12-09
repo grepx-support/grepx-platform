@@ -128,7 +128,7 @@ export function GridView({ columns, count, cellAt, onEdits, onPasteBlock, onAppe
             if (cellAt(c, r)?.readonly) onOpenRow(r);
           } : undefined}
           onCellsEdited={readOnly ? undefined : (items) => { onEdits(items.map(({ location: [c, r], value }) => ({ col: c, row: r, raw: rawOf(value) }))); return true; }}
-          getCellsForSelection onPaste={readOnly ? false : (target, values) => { onPasteBlock(target, values); return false; }} fillHandle={!readOnly} rowMarkers={{ kind: "clickable-number", width: MARKER }} rowSelectionMode="multi" freezeColumns={Math.min(freeze, columns.length)}
+          getCellsForSelection onPaste={readOnly ? false : (target, values) => { onPasteBlock(target, values); return false; }} fillHandle={!readOnly} rowMarkers={{ kind: "clickable-number", width: MARKER, headerDisabled: true }} rowSelectionMode="multi" freezeColumns={Math.min(freeze, columns.length)}
           smoothScrollX smoothScrollY width="100%" height="100%" rowHeight={rowHeight} headerHeight={38} onCellClicked={onCellClick ? ([c, r]) => onCellClick(c, r) : undefined} customRenderers={RENDERERS}
           onHeaderMenuClick={(c, bounds) => onHeaderMenu(c, bounds)} onColumnResize={(col, w) => onResize(col.id, Math.round(w))}
           onColumnMoved={(from, to) => onMoved(from, to)} gridSelection={sel}

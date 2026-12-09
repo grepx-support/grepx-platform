@@ -4,8 +4,8 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 // Rows picked in a grid (click the row numbers - Shift / Ctrl for more - or drag down any column) and what can be done
-// to them all at once: Edit (one panel, a column set for all), Duplicate, Clear, and the page's own actions (rowActions:
-// give to a driver, cancel, download...). Shown only while two or more rows, or whole rows, are picked.
+// to them all at once: Edit (one panel, a column set for all) and the page's own actions (rowActions: download, cancel...).
+// Shown while two or more rows, or whole rows, are picked - floating over the grid's foot, so nothing on the page moves.
 export function SelectionBar({ count, noun = "rows", actions = [], onEdit, onClear }) {
   if (!count) return null;
   const one = noun.replace(/s$/, "");
