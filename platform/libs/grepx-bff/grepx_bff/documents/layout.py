@@ -15,7 +15,7 @@ INK, MUTED, LINE, ACCENT = (17, 24, 39), (100, 116, 139), (226, 232, 240), (13, 
 
 def text(value) -> str:
     """fpdf2's built-in fonts are Latin-1: anything else becomes '?' instead of failing."""
-    return str(value if value is not None else "").replace("–", "-").replace("—", "-").replace("·", "-")         .encode("latin-1", "replace").decode("latin-1")
+    return str(value if value is not None else "").replace("–", "-").replace("—", "-").replace("·", "-").replace("→", "->")         .encode("latin-1", "replace").decode("latin-1")
 
 
 def money(cents: int, currency: str = "") -> str:
