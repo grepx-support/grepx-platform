@@ -18,6 +18,7 @@ export const PALETTES = [
   { id: "care", label: "Care", about: "Calm medical teal, health green" },
   { id: "nebula", label: "Nebula", about: "Web3 violet, gold for value" },
   { id: "graphite", label: "Graphite", about: "Minimal black and white" },
+  { id: "aurora", label: "Aurora", about: "Glass and glow: violet, indigo and cyan light" },
 ];
 
 const HOUSE = ["brand", "workspace"];   // offered by every product: its own colours and the GrepX enterprise look
