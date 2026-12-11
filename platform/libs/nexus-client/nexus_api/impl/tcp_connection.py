@@ -42,7 +42,7 @@ class TcpConnection(ConnectionInterface):
         logger.debug("conn=%d connected to %s:%d", self.conn_id, host, port)
 
     def send_line(self, line: str) -> None:
-        logger.info("conn=%d REQUEST: %s", self.conn_id, line)
+        logger.debug("conn=%d REQUEST: %s", self.conn_id, line[:300])     # debug only, and never the whole payload (it filled the logs)
         self._sock.sendall((line + "\n").encode())
 
     def recv_line(self) -> Optional[str]:
@@ -59,7 +59,7 @@ class TcpConnection(ConnectionInterface):
             *complete, self._buf = (self._buf + chunk).split(b"\n")    # each byte is split once, not once per line
             self._lines.extend(complete)
         text = self._lines.popleft().decode().rstrip("\r")
-        logger.info("conn=%d RESPONSE: %s", self.conn_id, text)
+        logger.debug("conn=%d RESPONSE: %s", self.conn_id, text[:300])
         return text
 
     def close(self) -> None:
