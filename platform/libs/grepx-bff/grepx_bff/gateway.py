@@ -28,9 +28,7 @@ class Gateway:
                  storage: Optional[Storage] = None, timeout: float = 15.0):
         self.client, self.cfg = client, cfg
         self.requests = RequestClient(client, cfg.service_name, cfg.get("bot_username", ""), timeout=timeout,
-                                      interval=0.001 if hasattr(client, "drain") else 0.01)   # a write's answer is seen within 10 ms (was 50)
-        from grepx_service.query import FastReads
-        self.fast = FastReads(timeout=timeout)              # reads answered by the service itself, outside Nexus (query.py)
+                                      interval=0.001 if hasattr(client, "drain") else 0.05)
         self.vocab = Vocabulary.from_config(cfg)            # product words <-> generic services' words
         self.read = TranslatingReader(Reader(client), self.vocab)
         self.tokens, self.box = tokens or TokenService.from_env(), box or SecretBox.from_env()
@@ -42,11 +40,6 @@ class Gateway:
         self.limits: dict[str, RateLimiter] = {}
 
     def command(self, table: str, service: str, fields: dict, key: Optional[str] = None, ok_only: bool = True) -> Verdict:
-        if key is None:                                     # a read the service answers itself: no round trip through Nexus
-            out = self.fast.ask(service, self._out(table, fields))
-            if out is not None:
-                verdict = Verdict(bool(out.get("ok")), "", out.get("fields") or {"reason": out.get("reason", ""), "detail": out.get("detail", "")})
-                return self._back(table, verdict, ok_only)
         try:
             verdict = self.breaker.call(lambda: self.requests.call(table, service, self._out(table, fields), key=key,
                                                                    trace_id=CURRENT_TRACE.get() or None))
