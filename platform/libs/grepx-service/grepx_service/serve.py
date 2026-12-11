@@ -13,6 +13,7 @@ Everything else comes from the service's config.yaml:
       - {table: drives, handler: jobs.handle_drive, when: "status = 'ACCEPTED' AND state = 'completed'"}
       - {table: ticks,  handler: jobs.handle_tick,  when: "to_service = '{service}' AND status = 'NEW'"}
     on_start: ticker.start                               optional background work started first (called with cfg)
+    queries: [JOBS, JOB, BOARD]                          read-only actions answered fast, outside Nexus (query.py)
 
 A read-only "edge" service (one that only watches, e.g. a live monitor) may leave out snapshot_table and routes, and use:
     discover: feed.subscriptions                         more subscriptions worked out at start: fn(cfg) -> [Subscription]
@@ -83,8 +84,36 @@ def plan(cfg: Any, find: Callable[[str], Callable] = resolve) -> tuple[list[Subs
 
     def web_app():
         health = create_health_app(cfg.service_name, metrics=snapshot)
-        return find(cfg.web_app)(cfg, health) if cfg.get("web_app") else health
+        app = find(cfg.web_app)(cfg, health) if cfg.get("web_app") else health
+        return fast_reads(cfg, app, find) if cfg.get("queries") and cfg.get("snapshot_table") else app
     return subs, web_app
+
+
+def fast_reads(cfg: Any, app: Any, find: Callable[[str], Callable] = resolve) -> Any:
+    """The web app plus POST /query for the read-only actions in config.yaml `queries:` (see query.py) - only on the
+    plain WSGI app (a service with its own framework keeps answering through Nexus), and published for the BFF."""
+    import secrets
+    import threading
+    from . import query
+    from .reader import Reader
+    if not query.ON or not callable(app) or getattr(app, "__module__", "").startswith(("fastapi", "flask", "starlette")):
+        return app
+    dispatcher, queries = find("routes.handle"), {str(q) for q in cfg.get("queries") or []}
+    local = threading.local()
+
+    def reader():
+        if not hasattr(local, "read"):                 # one Nexus connection per web thread (the table cache is shared)
+            from nexus_api import create_app
+            local.read = Reader(create_app(f"{cfg.service_name}:query", cfg.snapshot_table, host=cfg.nexus.host, port=cfg.nexus.port).client)
+        return local.read
+
+    secret = secrets.token_urlsafe(24)
+    query.publish(cfg.service_name, sorted(queries), secret)
+    if cfg.get("request_keep_days", 2):
+        from nexus_api import create_app
+        query.keep_tidy(cfg, lambda: create_app(f"{cfg.service_name}:tidy", cfg.snapshot_table, host=cfg.nexus.host, port=cfg.nexus.port).client,
+                        cfg.snapshot_table, sorted(queries))
+    return query.query_app(app, secret, lambda fields: query.run_query(dispatcher, fields, cfg, reader(), cfg.snapshot_table, queries))
 
 
 def serve(main_file: str) -> None:
