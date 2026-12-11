@@ -9,12 +9,14 @@ Never reports success on submit; a timeout is its own reason (<TABLE>_TIMEOUT).
 """
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Optional
 
 from nexus_api import RowField, RowStatus
 
+from .speed import SPEED
 from .wire import new_key, now_iso, plain_fields, quote
 
 TERMINAL = {RowStatus.ACCEPTED.value, RowStatus.REJECTED.value}
@@ -32,13 +34,24 @@ class Verdict:
 
 
 class RequestClient:
-    def __init__(self, client, service_name: str, username: str = "", timeout: float = 15.0, interval: float = 0.05):
+    def __init__(self, client, service_name: str, username: str = "", timeout: float = 15.0, interval: float = 0.05, answers=None):
         self.client, self.service_name, self.username = client, service_name, username or service_name
         self.timeout, self.interval = timeout, interval
+        self.sent: dict[str, tuple[float, str, str, str]] = {}      # key -> (sent at, table, action, trace) for the timings
+        if answers is None and hasattr(client, "subscribe") and not hasattr(client, "drain") and os.environ.get("GREPX_PUSH_ANSWERS", "on") != "off":
+            from .answers import Answers
+            answers = Answers(client, service_name)
+        self.answers = answers                                       # verdicts pushed by Nexus (answers.py); None: looked for
 
     def send(self, table: str, to_service: str, fields: dict, key: Optional[str] = None, trace_id: Optional[str] = None) -> str:
         key = key or new_key()
         fields = {"trace_id": trace_id or key, "parent": f"{self.service_name}/request", "hop": 0, **fields}
+        tag = self.answers.tag(table) if self.answers is not None else None
+        if tag:
+            fields["reply_to"] = tag                                 # the verdict keeps it: Nexus tells us when it is written
+        self.sent[key] = (time.monotonic(), table, str(fields.get("action", "")), str(fields.get("trace_id", "")))
+        if len(self.sent) > 10000:
+            self.sent.clear()
         self.client.submit(table, key, {
             **plain_fields(fields), RowField.STATUS.value: RowStatus.NEW.value, "transaction_id": key,
             RowField.FROM_SERVICE.value: self.service_name, RowField.TO_SERVICE.value: to_service,
@@ -49,8 +62,49 @@ class RequestClient:
         return self.wait_many([(table, key)], timeout)[0]
 
     def wait_many(self, pending: list[tuple[str, str]], timeout: Optional[float] = None) -> list[Verdict]:
-        """The answers to requests already sent, in their order. Looks again soon, then less often (2 ms, 4, 8 ...
-        up to the interval): most answers come in a few milliseconds, and a fixed 50 ms step made every call pay it."""
+        """The answers to requests already sent, in their order - told by Nexus the moment each verdict is written
+        (answers.py), else looked for: soon, then less often (2 ms, 4, 8 ... up to the interval)."""
+        out = self._pushed(pending, timeout) if self.answers is not None else self._looked_for(pending, timeout)
+        for (table, key), v in zip(pending, out):
+            self._timed(table, key, v)
+        return out
+
+    def _timed(self, table: str, key: str, v: Verdict) -> None:
+        sent = self.sent.pop(key, None)
+        if sent:
+            handled = v.fields.get("handled_ms")
+            SPEED.record(table, sent[2] or str(v.fields.get("action", "")), (time.monotonic() - sent[0]) * 1000,
+                         float(handled) if isinstance(handled, (int, float)) or str(handled).replace(".", "", 1).isdigit() else None, v.ok, sent[3])
+
+    def _pushed(self, pending: list[tuple[str, str]], timeout: Optional[float]) -> list[Verdict]:
+        deadline = time.time() + (timeout or self.timeout)
+        done: dict[int, Verdict] = {}
+        last: dict[int, dict] = {}
+        looked = time.monotonic()
+        while True:
+            for i, (table, key) in enumerate(pending):
+                if i in done:
+                    continue
+                fields = self.answers.take(key)
+                if fields is not None:
+                    done[i] = Verdict(fields.get(RowField.STATUS.value) == RowStatus.ACCEPTED.value, key, fields)
+            if len(done) == len(pending) or time.time() >= deadline:
+                break
+            if time.monotonic() - looked >= 0.2:                     # a notice that never came: look in Nexus, as before
+                looked = time.monotonic()
+                for i, (table, key) in enumerate(pending):
+                    if i in done:
+                        continue
+                    rows = self.client.select(table, f"transaction_id = {quote(key)}")
+                    if rows:
+                        last[i] = dict(rows[0].fields)
+                        if last[i].get(RowField.STATUS.value) in TERMINAL:
+                            done[i] = Verdict(last[i][RowField.STATUS.value] == RowStatus.ACCEPTED.value, key, last[i])
+                continue
+            self.answers.wait({k for i, (_, k) in enumerate(pending) if i not in done}, min(0.2, max(0.0, deadline - time.time())))
+        return [done.get(i) or Verdict(False, key, {**last.get(i, {}), "reason": f"{table.upper()}_TIMEOUT"}) for i, (table, key) in enumerate(pending)]
+
+    def _looked_for(self, pending: list[tuple[str, str]], timeout: Optional[float]) -> list[Verdict]:
         deadline = time.time() + (timeout or self.timeout)
         done: dict[int, Verdict] = {}
         last: dict[int, dict] = {}

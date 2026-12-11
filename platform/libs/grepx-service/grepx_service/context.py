@@ -5,6 +5,7 @@
 """RequestContext — what an action handler gets: the request, the reader, and its verdict methods."""
 from __future__ import annotations
 
+import time
 from typing import Any, Optional
 
 from nexus_api import NexusApplication, Row, RowField, RowStatus
@@ -22,6 +23,11 @@ class RequestContext:
         self.fields = dict(row.fields)
         self.done = False
         self.rejected = False
+        self.started = time.monotonic()
+
+    def _took(self) -> int:
+        """How long this service worked on the request, kept in its verdict (handled_ms) for the timings."""
+        return int((time.monotonic() - self.started) * 1000)
 
     @property
     def key(self) -> str:
@@ -36,7 +42,7 @@ class RequestContext:
 
     def accept(self, fields: Optional[dict] = None, status: Any = RowStatus.ACCEPTED) -> int:
         self.done = True
-        merged = {**self.fields, **plain_fields(fields or {})}
+        merged = {**self.fields, **plain_fields(fields or {}), "handled_ms": self._took()}
         merged.pop("reason", None)
         guarded = self._claimed() and plain(status) in (RowStatus.ACCEPTED.value, RowStatus.REJECTED.value)
         return self.emitter.submit(self.table, self.key, status, merged, guarded=guarded)
@@ -44,7 +50,7 @@ class RequestContext:
     def reject(self, reason: Any, detail: str = "", to_service: Optional[str] = None) -> int:
         self.done = self.rejected = True
         return self.emitter.submit(self.table, self.key, RowStatus.REJECTED,
-                                   {**self.fields, "reason": plain(reason), "detail": detail}, to_service,
+                                   {**self.fields, "reason": plain(reason), "detail": detail, "handled_ms": self._took()}, to_service,
                                    guarded=self._claimed())
 
     def _claimed(self) -> bool:
