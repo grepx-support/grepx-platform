@@ -36,14 +36,27 @@ ConnectionFactory = Callable[[str, int], ConnectionInterface]
 
 
 _CONNECTION_SEQ = itertools.count(1)
+POOL_SIZE = 8                # request/response connections one client may hold open at once (NEXUS_POOL_SIZE)
+
+
+def pool_size() -> int:
+    try:
+        return max(1, int(os.environ.get("NEXUS_POOL_SIZE", POOL_SIZE)))
+    except ValueError:
+        return POOL_SIZE
+
 
 class NexusClient(ClientInterface):
-    """One persistent, authenticated connection per NexusClient instance,
-    reused for every INSERT/SELECT/TRANSITION call — nexus_server treats
-    application_name as a stable per-client identity (see libs/session)
-    and reconnecting for every single call would mean re-logging-in every
-    single call too. subscribe() opens ONE additional dedicated
-    connection instead, since it blocks on incoming EVENT pushes and
+    """A small pool of persistent, authenticated connections per NexusClient
+    instance, reused for every INSERT/SELECT/TRANSITION call — reconnecting
+    for every call would mean re-logging-in every call too. Each call
+    borrows one connection for its request and answer and gives it back,
+    so calls from different threads (every user of a BFF, a dashboard's
+    requests at once) run side by side instead of queueing behind one
+    socket: nexus_server serves each connection on its own thread. The
+    pool opens connections only as calls need them, up to NEXUS_POOL_SIZE
+    (default 8; 1 = the old single connection). subscribe() opens its own
+    dedicated connection, since it blocks on incoming EVENT pushes and
     can't share a socket with synchronous request/response calls.
 
     application_name + access_mode together must be unique among
@@ -75,8 +88,9 @@ class NexusClient(ClientInterface):
         self.application_name = application_name
         self.access_mode = access_mode
         self._connection_factory = connection_factory
-        self._lock = threading.Lock()
-        self._conn: Optional[ConnectionInterface] = None
+        self._lock = threading.Lock()                       # guards the idle list only, never held during a call
+        self._idle: list[ConnectionInterface] = []
+        self._slots = threading.BoundedSemaphore(pool_size())
 
     def _authenticate(self, conn: ConnectionInterface, access_mode: str) -> None:
         # The C++ server allows one live session per (application_name, access_mode). A process
@@ -101,32 +115,47 @@ class NexusClient(ClientInterface):
                 f"login failed for application '{self.application_name}' ({access_mode}): {response}")
         logger.info("login OK: application=%s access_mode=%s", self.application_name, access_mode)
 
-    def _get_conn(self) -> ConnectionInterface:
-        """Returns the persistent request/response connection, (re)connecting
-        and re-authenticating on first use or after a drop."""
-        if self._conn is None:
-            conn = self._connection_factory(self.host, self.port)
-            self._authenticate(conn, self.access_mode)
-            self._conn = conn
-        return self._conn
+    def _open(self) -> ConnectionInterface:
+        conn = self._connection_factory(self.host, self.port)
+        self._authenticate(conn, self.access_mode)
+        return conn
+
+    def _take(self) -> ConnectionInterface:
+        """An idle connection from the pool, else a new one (the caller holds a slot)."""
+        with self._lock:
+            if self._idle:
+                return self._idle.pop()
+        return self._open()
+
+    def _give_back(self, conn: ConnectionInterface) -> None:
+        with self._lock:
+            self._idle.append(conn)
+
+    @staticmethod
+    def _close_quietly(conn: Optional[ConnectionInterface]) -> None:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
     def _reset_conn(self) -> None:
-        """Forget a dead persistent connection so the next call reconnects."""
+        """Forget every idle connection (after a drop they are all likely dead); the next calls reconnect."""
         with self._lock:
-            if self._conn is not None:
-                try:
-                    self._conn.close()
-                except Exception:
-                    pass
-                self._conn = None
+            idle, self._idle = self._idle, []
+        for conn in idle:
+            self._close_quietly(conn)
 
     def _exchange(self, line: str, until_end: bool = False) -> list[str]:
-        """Send one request line and read its answer (one line, or up to END for SELECT/TRACE).
-        A dropped connection (Nexus restarted, network blip) is reconnected once and the request
-        retried, so long-lived clients such as the BFF recover by themselves."""
+        """Send one request line on a borrowed connection and read its answer (one line, or up to END
+        for SELECT/TRACE). A dropped connection (Nexus restarted, network blip) is closed with every
+        idle one and the request retried once on a fresh connection, so long-lived clients such as
+        the BFF recover by themselves. A connection goes back to the pool only after a whole answer."""
         for attempt in (1, 2):
+            conn: Optional[ConnectionInterface] = None
+            self._slots.acquire()
             try:
-                conn = self._get_conn()
+                conn = self._take()
                 conn.send_line(line)
                 lines: list[str] = []
                 while True:
@@ -135,82 +164,71 @@ class NexusClient(ClientInterface):
                         raise ConnectionError("connection closed")
                     lines.append(answer)
                     if not until_end or answer == "END" or answer.startswith("ERR"):
+                        self._give_back(conn)
+                        conn = None
                         return lines
             except (OSError, ConnectionError) as exc:
-                self._conn_dropped()
+                self._reset_conn()
                 if attempt == 2:
                     logger.error("no response from Nexus for %s: %s", line.split(" ", 1)[0], exc)
                     raise RuntimeError("no response from Nexus") from exc
                 logger.warning("Nexus connection lost (%s) - reconnecting", exc)
+            finally:
+                self._close_quietly(conn)                   # only a connection that did not finish its answer
+                self._slots.release()
         return []
 
-    def _conn_dropped(self) -> None:
-        if self._conn is not None:
-            try:
-                self._conn.close()
-            except Exception:
-                pass
-            self._conn = None
-
     def insert(self, table: str, key: str, fields: dict) -> None:
-        with self._lock:
-            response = self._exchange(f"INSERT {table} {key} {encode_fields(fields)}")[0]
-            if not response.startswith("OK"):
-                logger.error("insert failed: table=%s key=%s response=%s", table, key, response)
-                raise RuntimeError(f"insert failed: {response}")
+        response = self._exchange(f"INSERT {table} {key} {encode_fields(fields)}")[0]
+        if not response.startswith("OK"):
+            logger.error("insert failed: table=%s key=%s response=%s", table, key, response)
+            raise RuntimeError(f"insert failed: {response}")
 
     def delete(self, table: str, key: str) -> None:
-        with self._lock:
-            try:
-                conn = self._get_conn()
-                conn.send_line(f"DELETE {table} {key}")
-                response = conn.recv_line()
-                logger.debug("delete: table=%s key=%s response=%s", table, key, response)
-            except Exception as exc:
-                logger.warning("delete failed: table=%s key=%s error=%s", table, key, exc)
+        try:
+            response = self._exchange(f"DELETE {table} {key}")[0]
+            logger.debug("delete: table=%s key=%s response=%s", table, key, response)
+        except Exception as exc:
+            logger.warning("delete failed: table=%s key=%s error=%s", table, key, exc)
 
     def select(self, table: str, criteria: str = "") -> list[Row]:
-        with self._lock:
-            rows: list[Row] = []
-            for line in self._exchange(f"SELECT {table} {criteria}", until_end=True):
-                if line.startswith("ROW "):
-                    _, key, fields_text = line.split(" ", 2)
-                    rows.append(Row(key, decode_fields(fields_text)))
-                elif line.startswith("ERR"):
-                    logger.warning("select refused: table=%s criteria=%r response=%s", table, criteria, line)
-            return rows
+        rows: list[Row] = []
+        for line in self._exchange(f"SELECT {table} {criteria}", until_end=True):
+            if line.startswith("ROW "):
+                _, key, fields_text = line.split(" ", 2)
+                rows.append(Row(key, decode_fields(fields_text)))
+            elif line.startswith("ERR"):
+                logger.warning("select refused: table=%s criteria=%r response=%s", table, criteria, line)
+        return rows
 
     def trace(self, trace_id: str) -> list[dict]:
         """TRACE: every transition that carried this trace id (servers without TRACE return [])."""
-        with self._lock:
-            events = []
-            for line in self._exchange(f"TRACE {trace_id}", until_end=True):
-                if line.startswith("EVT "):
-                    _, seq, table, key, frm, to, at, fields_text = line.split(" ", 7)
-                    events.append({"seq": int(seq), "table": table, "key": key, "from": None if frm == "-" else frm,
-                                   "to": None if to == "-" else to, "at": at, "fields": decode_fields(fields_text)})
-            return events
+        events = []
+        for line in self._exchange(f"TRACE {trace_id}", until_end=True):
+            if line.startswith("EVT "):
+                _, seq, table, key, frm, to, at, fields_text = line.split(" ", 7)
+                events.append({"seq": int(seq), "table": table, "key": key, "from": None if frm == "-" else frm,
+                               "to": None if to == "-" else to, "at": at, "fields": decode_fields(fields_text)})
+        return events
 
     def transition(self, table: str, key: str, from_status: str, to_status: str,
                    expected_version: int, fields: dict) -> int:
         """Returns the new version on success; raises on conflict or an illegal transition."""
-        with self._lock:
-            response = self._exchange(f"TRANSITION {table} {key} {from_status} {to_status} "
-                                      f"{expected_version} {encode_fields(fields)}")[0]
-            if response.startswith("OK"):
-                return int(response.split(" ", 1)[1])
-            logger.warning("transition rejected: table=%s key=%s %s->%s response=%s",
-                           table, key, from_status, to_status, response)
-            raise RuntimeError(f"transition failed: {response}")
+        response = self._exchange(f"TRANSITION {table} {key} {from_status} {to_status} "
+                                  f"{expected_version} {encode_fields(fields)}")[0]
+        if response.startswith("OK"):
+            return int(response.split(" ", 1)[1])
+        logger.warning("transition rejected: table=%s key=%s %s->%s response=%s",
+                       table, key, from_status, to_status, response)
+        raise RuntimeError(f"transition failed: {response}")
 
     def submit(self, table: str, key: str, fields: dict) -> int:
-        with self._lock:
-            response = self._exchange(f"SUBMIT {table} {key} {encode_fields(fields)}")[0]
-            if response.startswith("OK"):
-                return int(response.split(" ", 1)[1])
-            logger.warning("submit rejected: table=%s key=%s status=%s response=%s",
-                           table, key, fields.get("status"), response)
-            raise RuntimeError(f"submit failed: {response}")
+        response = self._exchange(f"SUBMIT {table} {key} {encode_fields(fields)}")[0]
+        if response.startswith("OK"):
+            return int(response.split(" ", 1)[1])
+        logger.warning("submit rejected: table=%s key=%s status=%s response=%s",
+                       table, key, fields.get("status"), response)
+        raise RuntimeError(f"submit failed: {response}")
 
     def subscribe(self, table: str, criteria: str, on_event: Callable[[Row], None],
                   subscription_id: Optional[str] = None) -> Subscription:
@@ -306,25 +324,27 @@ class NexusClient(ClientInterface):
         return Subscription(conn, thread, stop)
 
     def close(self) -> None:
-        """Sends LOGOUT then closes the persistent request/response
-        connection, if open - lets the server log this session out
-        immediately rather than only ever discovering it via TCP noticing
-        the socket died (which, without SO_KEEPALIVE tuning on the C++
-        side, could otherwise take minutes - see
-        platform::enable_keepalive in nexus_server). If the connection is
-        already dead (send/recv fails), that's fine - there's nothing left
-        to log out anyway. subscribe() connections are independent - close
-        those via the returned Subscription instead.
+        """Sends LOGOUT on every idle request/response connection, then closes
+        them - lets the server log these sessions out immediately rather than
+        only ever discovering it via TCP noticing the socket died (which,
+        without SO_KEEPALIVE tuning on the C++ side, could otherwise take
+        minutes - see platform::enable_keepalive in nexus_server). If a
+        connection is already dead (send/recv fails), that's fine - there's
+        nothing left to log out anyway. A connection busy with a call while
+        close() runs goes back to the pool when its call ends, and later
+        calls reconnect as needed (as before). subscribe() connections are
+        independent - close those via the returned Subscription instead.
         """
         with self._lock:
-            if self._conn is not None:
-                try:
-                    self._conn.send_line("LOGOUT")
-                    response = self._conn.recv_line()
-                    logger.info("logout: application=%s response=%s", self.application_name, response)
-                except Exception as exc:
-                    logger.warning("logout failed (closing anyway): application=%s error=%s",
-                                  self.application_name, exc)
-                self._conn.close()
-                self._conn = None
-                logger.info("closed persistent connection: application=%s", self.application_name)
+            idle, self._idle = self._idle, []
+        for conn in idle:
+            try:
+                conn.send_line("LOGOUT")
+                response = conn.recv_line()
+                logger.info("logout: application=%s response=%s", self.application_name, response)
+            except Exception as exc:
+                logger.warning("logout failed (closing anyway): application=%s error=%s",
+                               self.application_name, exc)
+            self._close_quietly(conn)
+        if idle:
+            logger.info("closed %d request connection(s): application=%s", len(idle), self.application_name)
