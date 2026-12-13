@@ -4,9 +4,10 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 
-// What the whole app shares: the product (product.json), the session token, the signed-in user (/me) and the routes.
+// What the whole app shares: the product as the edition in use presents it (base: product.json itself; see
+// appearance.js), the layout, the session token, the signed-in user (/me) and the routes.
 function savedSession() {
   try { return JSON.parse(localStorage.getItem("session") || "null"); } catch (e) { return null; }
 }
 
-export const state = { product: null, session: savedSession(), me: null, routes: [] };
+export const state = { base: null, product: null, layout: "", session: savedSession(), me: null, routes: [] };

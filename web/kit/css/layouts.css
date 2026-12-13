@@ -1,0 +1,122 @@
+/*
+ * Copyright (c) 2026 GrepX Private Limited (grepx.sg). All rights reserved.
+ * This file is part of the GrepX platform and is proprietary and confidential.
+ * Unauthorised copying, use, modification or distribution is strictly prohibited.
+ */
+
+/* Layouts (shell/appearance.js LAYOUTS), chosen per business: <html data-layout="classic|topbar|compact|simple">.
+   Classic is shell.css as it is. Each other layout only rearranges the same shell and pages - no page needs to know which
+   one is on. Colours stay in the palettes; a phone keeps its own menu (the drawer) in every layout except Simple. */
+
+/* The top bar's own brand and menu: only in the Top bar layout, on wide screens */
+.top-brand, .topnav { display: none; }
+
+/* ---------- Top bar: the menu across the top in groups, each a drop-down; the page gets the full width ---------- */
+@media (min-width: 901px) {
+  :root[data-layout="topbar"] .shell { grid-template-columns: 1fr; }
+  :root[data-layout="topbar"] .side { display: none; }
+  :root[data-layout="topbar"] .top-brand { display: flex; padding: 0 6px 0 0; }
+  :root[data-layout="topbar"] .top-brand small { display: none; }
+  :root[data-layout="topbar"] .topnav { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; flex-wrap: wrap; }
+  :root[data-layout="topbar"] .top .crumb { flex: 0 1 auto; display: none; }      /* the open group is highlighted instead */
+}
+.topnav details { position: relative; }
+.topnav summary { display: flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 10px; cursor: pointer; list-style: none;
+  font-weight: 600; font-size: 14px; color: var(--ink-2); user-select: none; transition: background .15s, color .15s; }
+.topnav summary::-webkit-details-marker { display: none; }
+.topnav summary svg { transition: transform .15s; opacity: .6; }
+.topnav details[open] summary svg { transform: rotate(180deg); }
+.topnav summary:hover, .topnav details[open] > summary { background: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--ink); }
+.topnav .tn-on > summary { color: var(--primary); box-shadow: inset 0 -2px 0 var(--primary); border-radius: 10px 10px 4px 4px; }
+.topnav summary:focus-visible, .topnav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.topnav .tn-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; display: grid; gap: 2px; min-width: 240px; padding: 6px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg, 0 18px 40px -12px rgb(0 0 0 / .25)); }
+.topnav a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; color: var(--ink-2); font-weight: 550; font-size: 14px;
+  white-space: nowrap; transition: background .15s, color .15s; }
+.topnav > a { padding: 7px 11px; font-weight: 600; }
+.topnav a .ni { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--area, var(--primary));
+  background: color-mix(in srgb, var(--area, var(--primary)) 13%, transparent); }
+.topnav > a .ni { display: none; }                              /* a page right on the bar: its name is enough */
+.topnav a:hover { background: color-mix(in srgb, var(--area, var(--primary)) 8%, transparent); color: var(--ink); }
+.topnav a.on { background: color-mix(in srgb, var(--area, var(--primary)) 15%, transparent); color: var(--ink); }
+.topnav a.on .ni { background: var(--area, var(--primary)); color: #fff; }
+.topnav kbd { display: none; }
+
+/* ---------- Compact: an icons-only menu (names on hover) and denser pages, for big screens ---------- */
+@media (min-width: 901px) {
+  :root[data-layout="compact"] { --side: 64px; }
+  :root[data-layout="compact"] .side { padding: 14px 8px; align-items: center; }
+  :root[data-layout="compact"] .side-head { flex-direction: column; }
+  :root[data-layout="compact"] .brand > span:not(.logo), :root[data-layout="compact"] #nav .group,
+  :root[data-layout="compact"] #nav kbd, :root[data-layout="compact"] .side-foot, :root[data-layout="compact"] .side-mini { display: none; }
+  :root[data-layout="compact"] #nav { justify-items: center; }
+  :root[data-layout="compact"] #nav a { font-size: 0; gap: 0; padding: 6px; justify-content: center; }
+  :root[data-layout="compact"] #nav a.on::before { left: -10px; }
+  :root[data-layout="compact"] .top { min-height: 46px; padding: 4px 16px; }
+  :root[data-layout="compact"] .wrap { padding: 10px 16px 28px; }
+  :root[data-layout="compact"] .card { padding: 11px; }
+  :root[data-layout="compact"] th, :root[data-layout="compact"] td { padding: 4px 7px; font-size: 13px; }
+  :root[data-layout="compact"] .kit-kpis { gap: 8px; margin-bottom: 10px; }
+  :root[data-layout="compact"] .kit-kpi { padding: 8px 10px; }
+  :root[data-layout="compact"] .kit-phead { margin-bottom: 8px; }
+  :root[data-layout="compact"] .kit-phead h1 { font-size: 1.18rem; }
+}
+
+/* ---------- Simple: bigger text and buttons, the main tasks in a bar at the bottom, the menu under More ---------- */
+:root[data-layout="simple"] { font-size: 106.25%; }               /* 17 px where the browser's default is 16 px */
+:root[data-layout="simple"] .shell { grid-template-columns: 1fr; }
+:root[data-layout="simple"] .side { position: fixed; inset: 0 auto 0 0; width: min(86vw, 320px); height: 100vh; z-index: 50;
+  transform: translateX(-105%); transition: transform .25s ease; box-shadow: var(--shadow-lg, 0 18px 40px -12px rgb(0 0 0 / .3)); }
+:root[data-layout="simple"] body.nav-open .side { transform: none; }
+:root[data-layout="simple"] body.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / .4); }
+:root[data-layout="simple"] #menu { display: inline-grid; }
+:root[data-layout="simple"] .side-mini { display: none; }
+:root[data-layout="simple"] .btn { min-height: 46px; padding-inline: 16px; }
+:root[data-layout="simple"] input, :root[data-layout="simple"] select, :root[data-layout="simple"] textarea { min-height: 46px; font-size: 16px; }
+:root[data-layout="simple"] #nav a { padding: 11px 12px; }
+:root[data-layout="simple"] .kit-tabbar:not([hidden]) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; z-index: 40;
+  left: 0; right: 0; bottom: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--card, #fff) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line, #e5e7eb); }
+:root[data-layout="simple"] .kit-tabbar a, :root[data-layout="simple"] .kit-tabbar button { display: grid; justify-items: center; gap: 2px; padding: 6px 0;
+  border: 0; background: none; color: var(--muted, #64748b); font: 600 12px/1.1 inherit; text-decoration: none; border-radius: 12px; min-height: 56px; cursor: pointer; }
+:root[data-layout="simple"] .kit-tabbar a.on { color: var(--primary, #2563eb); background: color-mix(in srgb, var(--primary, #2563eb) 10%, transparent); }
+:root[data-layout="simple"] .kit-tabbar a:focus-visible, :root[data-layout="simple"] .kit-tabbar button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+:root[data-layout="simple"] body:has(.kit-tabbar:not([hidden])) .main { padding-bottom: 92px; }
+@media (min-width: 761px) {                                        /* a wide screen: the bar floats, centred, not edge to edge */
+  :root[data-layout="simple"] .kit-tabbar:not([hidden]) { left: 50%; right: auto; bottom: 14px; width: min(560px, calc(100vw - 32px));
+    transform: translateX(-50%); border: 1px solid var(--line, #e5e7eb); border-radius: 20px; box-shadow: var(--shadow-lg, 0 18px 40px -12px rgb(0 0 0 / .25)); }
+  :root[data-layout="simple"] .wrap { max-width: 1100px; margin-inline: auto; }
+}
+
+/* ---------- The Appearance pages (modules/core/appearance.js): a layout card with a small drawing of it ---------- */
+.ap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; border: 0; padding: 0; margin: 0 0 14px; }
+.ap-grid legend { font-weight: 700; margin-bottom: 8px; }
+.ap-card { position: relative; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer;
+  transition: border-color .15s, box-shadow .15s; }
+.ap-card:hover { border-color: var(--primary); }
+.ap-card.on { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.ap-card.off { cursor: default; opacity: .75; }
+.ap-card:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ap-card input { position: absolute; opacity: 0; pointer-events: none; }
+.ap-text { display: grid; gap: 3px; } .ap-text small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.ap-sketch { position: relative; display: block; height: 96px; border-radius: 10px; background: var(--bg-2, #f1f5f9); overflow: hidden; }
+.ap-sketch i { position: absolute; display: block; border-radius: 4px; }
+.ap-sketch .ap-menu { left: 6px; top: 6px; bottom: 6px; width: 26%; background: color-mix(in srgb, var(--primary) 28%, var(--card)); }
+.ap-sketch .ap-top { left: calc(26% + 12px); right: 6px; top: 6px; height: 12px; background: color-mix(in srgb, var(--ink) 14%, var(--card)); }
+.ap-sketch .ap-page { left: calc(26% + 12px); right: 6px; top: 24px; bottom: 6px; background: var(--card); }
+.ap-sketch .ap-tabs { display: none; }
+.ap-topbar .ap-menu { display: none; }
+.ap-topbar .ap-top { left: 6px; height: 14px; background: color-mix(in srgb, var(--primary) 28%, var(--card)); }
+.ap-topbar .ap-page { left: 6px; top: 26px; }
+.ap-compact .ap-menu { width: 9%; }
+.ap-compact .ap-top, .ap-compact .ap-page { left: calc(9% + 12px); }
+.ap-compact .ap-page { background: repeating-linear-gradient(180deg, var(--card) 0 7px, color-mix(in srgb, var(--ink) 7%, var(--card)) 7px 8px); }
+.ap-simple .ap-menu { display: none; }
+.ap-simple .ap-top { left: 6px; height: 16px; }
+.ap-simple .ap-page { left: 6px; top: 28px; bottom: 28px; }
+.ap-simple .ap-tabs { display: block; left: 22%; right: 22%; bottom: 6px; height: 16px; border-radius: 8px; background: color-mix(in srgb, var(--primary) 28%, var(--card)); }
+.ap-edition { display: flex; gap: 12px; align-items: flex-start; } .ap-edition p { margin: 2px 0 0; }
+.ap-note { display: flex; gap: 8px; align-items: center; }
+.ap-editions ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.ap-table select { min-width: 170px; }
+.ap-lock { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; white-space: nowrap; }

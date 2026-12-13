@@ -37,6 +37,7 @@ def create_app(gw: Gateway, product_routers: Iterable[APIRouter], title: str, we
     app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)     # modules, styles and big lists: about a quarter of the bytes
 
     product_json = (lambda: product_dir / "product.json") if product_dir is not None else (lambda: web_dir / "products" / f"{product}.json")
+    app.state.product_json = product_json if (product_dir is not None or web_dir is not None) else None   # routers/appearance.py reads its editions
     mounts = {**({f"/assets/modules/{product}/": product_dir / "modules"} if product_dir is not None else {}), "/assets/": web_dir}
     build = WebBuild([d for d in (web_dir, product_dir) if d is not None], mounts if web_dir is not None else {}, product_json)
 

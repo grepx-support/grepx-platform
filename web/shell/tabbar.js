@@ -6,8 +6,9 @@
 
 // On a phone: a bar of big buttons at the bottom of the screen for the jobs done most, plus "More" for the menu.
 // The product names them (product.json "mobile_tabs": [{label, icon, href, perm?}]); a person sees only those their role
-// allows. Hidden on wider screens (ui.css).
+// allows. Hidden on wider screens (ui.css), except in the Simple layout (kit/css/layouts.css). Labels in the edition's words.
 import { html, icon } from "../kit/index.js";
+import { word } from "./appearance.js";
 import { allowed } from "./session.js";
 import { state } from "./state.js";
 
@@ -20,7 +21,7 @@ export function startTabbar() {
     const tabs = (state.product?.mobile_tabs || []).filter((t) => !t.perm || allowed({ auth: "staff", perm: t.perm }));
     bar.hidden = !(state.me && state.me.tenant) || !tabs.length;
     const here = location.hash.split("?")[0] || "#/";
-    bar.innerHTML = String(html`${tabs.slice(0, 4).map((t) => html`<a href="${t.href}" class="${here === t.href ? "on" : ""}">${icon(t.icon, { size: 22 })}<span>${t.label}</span></a>`)}
+    bar.innerHTML = String(html`${tabs.slice(0, 4).map((t) => html`<a href="${t.href}" class="${here === t.href ? "on" : ""}">${icon(t.icon, { size: 22 })}<span>${word(state.product, t.label)}</span></a>`)}
       <button type="button" data-more>${icon("menu", { size: 22 })}<span>More</span></button>`);
     bar.querySelector("[data-more]").onclick = () => document.body.classList.toggle("nav-open");
   };

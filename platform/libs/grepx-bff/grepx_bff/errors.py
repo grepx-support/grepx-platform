@@ -19,6 +19,9 @@ COPY = {   # reason codes of the common services; each product registers its own
     "FORBIDDEN": "You don't have permission to do this.", "UNKNOWN_BUSINESS": "That company was not found.",
     "WRONG_SETUP_CODE": "That setup code is not right - on the server run: scripts/run.sh admin-code",
     "ADMIN_EXISTS": "This site already has an admin - log in instead.",
+    "APPEARANCE_LOCKED": "GrepX has set the layout for this business - ask GrepX support to change it.",
+    "UNKNOWN_EDITION": "That edition is not set up in this product.", "UNKNOWN_LAYOUT": "That layout is not offered in this product.",
+    "APPEARANCE_NOT_KEPT": "This product cannot keep an edition or layout yet - its business-service needs an update.",
 }
 VAGUE = {"UNKNOWN", "ERROR", "INTERNAL", "INTERNAL_ERROR", "FAILED"}
 

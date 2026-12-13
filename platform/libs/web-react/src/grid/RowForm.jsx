@@ -4,9 +4,12 @@
  * Unauthorised copying, use, modification or distribution is strictly prohibited.
  */
 // One row of a grid opened as a form (double-click its row number or a grey cell, Ctrl+E): a header that says what it
-// is (title, a state pill, one line under it, its id to copy), what is still missing in a banner, then two blocks - the
-// details that cannot be changed here, highlighted, in a compact grid (about(row) facts and the read-only columns), and
-// below them the fields to change in columns, label above each. Both follow the groups' order (col.group, fact.group,
+// is (title, a state pill, one line under it, its id to copy), then two columns - the fields to change on the left,
+// label above each, and on the right what is still missing in a banner and the details that cannot be changed here,
+// highlighted (about(row) facts and the read-only columns). The form never moves while it fills in: the box has a fixed
+// size, the fields are drawn at once and stay where they are, and what about(row) brings arrives in the right column
+// (grey lines hold its place meanwhile) and in the id line, kept free for it - nothing is pushed down under the
+// pointer. On a narrow screen the details go under the fields. Both follow the groups' order (col.group, fact.group,
 // heading(row).order); col.inForm === false leaves a column out (shown in the header instead); col.formHead: its label
 // here when the grid's own heading is a short sheet heading. Facts with more: true go last, under the fields ("Other
 // fields") - everything else the row has, so the form holds every field; about(row) adds read-only lines to a
@@ -18,6 +21,7 @@ import { ValueInput } from "./EditSelection.jsx";
 import { cellId, changesOf, draftOf, pasteInto } from "./selection.js";
 
 const HINT = { select: "Choose…", time: "e.g. 930", money: "0.00" };   // what an empty field says, so it reads as a field
+const WAIT = [1, 2, 3, 4, 5, 6];                                     // grey lines where the details will be, while they come
 const text = (v) => (v === "" || v === null || v === undefined ? "" : String(v));
 
 /** about(row) -> facts, or a Promise of them: null while they come, [] when there are none (or it failed). */
@@ -90,24 +94,31 @@ export function RowForm({ row, cols, all, get, heading, about, label, noun = "ro
           <div className="gx-form-titles">
             <h2 id="gx-form-title">{head.title || label(row)}{head.status ? <span className="gx-form-pill" style={{ "--c": head.status.color || "var(--muted)" }}>{head.status.label}</span> : null}</h2>
             {head.subtitle ? <p className="gx-form-sub">{head.subtitle}</p> : null}
-            {keys.map((k) => <p key={k.label} className="gx-form-key"><span>{k.label}</span><code>{k.value}</code><Copy value={String(k.value)} /></p>)}
+            {about ? (                                             // the id's line is kept free while it comes: the header never grows
+              <div className="gx-form-keys">{facts === null ? <span className="gx-form-wait gx-form-wait-key" aria-hidden="true" />
+                : keys.map((k) => <p key={k.label} className="gx-form-key"><span>{k.label}</span><code>{k.value}</code><Copy value={String(k.value)} /></p>)}</div>)
+              : null}
           </div>
           <button type="button" className="gx-form-close" onClick={onClose} aria-label="Close">×</button>
         </header>
-        <div className="gx-form-body">
-          {alerts.map((a) => <p key={a.label} className="gx-form-alert" role="note"><b>{a.label}:</b> {a.value}</p>)}
-          {details.length || facts === null ? (
-            <section className="gx-form-details" aria-label="Details">
-              {details.map((d, i) => <div key={`${d.label}-${i}`} className={d.wide ? "wide" : ""}><span>{d.label}</span><b>{d.value}</b></div>)}
-              {facts === null ? <p className="gx-form-loading">Loading the details…</p> : null}
-            </section>) : null}
+        <div className={`gx-form-body ${fields.length ? "" : "no-fields"}`}>
           {fields.length ? (
             <section className="gx-form-fields" aria-label={`Change this ${one}`}>{fields.map(line)}</section>) : null}
-          {more.length ? (
-            <section className="gx-form-more" aria-label="Other fields">
-              <h3>Other fields</h3>
-              <div>{more.map((d, i) => <div key={`${d.label}-${i}`} className={text(d.value).length > 60 || text(d.value).includes("\n") ? "wide" : ""}><span>{d.label}</span><b>{d.value}</b></div>)}</div>
-            </section>) : null}
+          <div className="gx-form-aside" aria-busy={facts === null}>
+            {alerts.map((a) => <p key={a.label} className="gx-form-alert" role="note"><b>{a.label}:</b> {a.value}</p>)}
+            {details.length || facts === null ? (
+              <section className="gx-form-details" aria-label="Details">
+                {details.map((d, i) => <div key={`${d.label}-${i}`} className={d.wide ? "wide" : ""}><span>{d.label}</span><b>{d.value}</b></div>)}
+                {facts === null ? <>
+                  {WAIT.map((n) => <div key={n} className="gx-form-wait-item" aria-hidden="true"><span className="gx-form-wait" /><span className="gx-form-wait wide" /></div>)}
+                  <p className="gx-form-loading" role="status">Loading the details…</p></> : null}
+              </section>) : null}
+            {more.length ? (
+              <section className="gx-form-more" aria-label="Other fields">
+                <h3>Other fields</h3>
+                <div>{more.map((d, i) => <div key={`${d.label}-${i}`} className={text(d.value).length > 60 || text(d.value).includes("\n") ? "wide" : ""}><span>{d.label}</span><b>{d.value}</b></div>)}</div>
+              </section>) : null}
+          </div>
         </div>
         <footer className="gx-form-foot">
           {actions.map((a) => (

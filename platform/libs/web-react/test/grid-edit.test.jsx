@@ -160,6 +160,28 @@ describe("one row in full, and rows picked together", () => {
     expect(screen.getByText("Sales Amt").closest("label").className).toContain("changed");
   });
 
+  it("a row's form does not move while its details load: the fields first and kept, the details in their own column", async () => {
+    let arrive;
+    const about = vi.fn(() => new Promise((ok) => { arrive = ok; }));
+    const { grid } = await open({ about });
+    await act(async () => { grid.p.onOpenRow(0); });
+    const body = document.querySelector(".gx-form-body");
+    const fields = document.querySelector(".gx-form-fields"), driver = screen.getByLabelText("Driver");
+    expect(body.firstElementChild).toBe(fields);                                            // the fields come first, drawn at once
+    expect(document.querySelector(".gx-form-aside").getAttribute("aria-busy")).toBe("true");
+    expect(document.querySelectorAll(".gx-form-wait-item").length).toBeGreaterThan(0);      // grey lines hold the details' place
+    expect(document.querySelector(".gx-form-keys .gx-form-wait-key")).toBeTruthy();         // and the id's line in the header
+    expect(screen.getByRole("status").textContent).toBe("Loading the details…");
+    await act(async () => { arrive([{ label: "Job ID", value: "id-a", key: true }, { label: "Still needed", value: "a driver", role: "alert" },
+      { label: "Passenger", value: "Mr Lee" }]); });
+    expect(screen.getByLabelText("Driver")).toBe(driver);                                  // the same field, where it was
+    expect(body.firstElementChild).toBe(fields);
+    expect(document.querySelector(".gx-form-aside").contains(screen.getByRole("note"))).toBe(true);   // what is missing: beside, not above
+    expect(document.querySelector(".gx-form-keys").textContent).toContain("id-a");
+    expect(document.querySelectorAll(".gx-form-wait-item").length).toBe(0);
+    expect(document.querySelector(".gx-form-aside").getAttribute("aria-busy")).toBe("false");
+  });
+
   it("rows picked by their numbers get a bar: Edit them all and the page's own actions, also on the right-click menu", async () => {
     const cancel = vi.fn(), openOne = vi.fn();
     const rowActions = [{ label: (rows) => `Cancel ${rows.length}`, danger: true, run: cancel }, { label: "Open", single: true, run: openOne },
