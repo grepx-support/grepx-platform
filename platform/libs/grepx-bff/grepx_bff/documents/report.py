@@ -17,6 +17,25 @@ from .layout import ACCENT, INK, LINE, MUTED, text
 
 BAD = (190, 18, 60)
 WIDTH = 178
+ELLIPSIS = "..."     # Helvetica is Latin-1: U+2026 (…) would render as "?"
+
+
+def fit(pdf: FPDF, s: str, w: float) -> str:
+    """Trim s to fit within w mm at the current font, appending "..." when it had to be cut."""
+    s = str(s or "")
+    inner = max(0.0, w - 2 * pdf.c_margin)
+    if pdf.get_string_width(s) <= inner:
+        return s
+    ellipsis_w = pdf.get_string_width(ELLIPSIS)
+    if ellipsis_w >= inner:                       # column too narrow even for the ellipsis
+        return ""
+    budget = inner - ellipsis_w
+    out = ""
+    for ch in s:
+        if pdf.get_string_width(out + ch) > budget:
+            break
+        out += ch
+    return out + ELLIPSIS
 
 
 class ReportPdf(FPDF):
@@ -121,7 +140,7 @@ class ReportPdf(FPDF):
             if self.get_y() > self.h - 24:
                 self.add_page()
             for w, value, (_, _, align) in zip(widths, cells, cols):
-                self.cell(w, 6.6, text(value)[:int(w * 0.55)], align=align)
+                self.cell(w, 6.6, fit(self, text(value), w), align=align)
             self.ln()
             self.set_draw_color(*LINE)
             self.line(16, self.get_y(), 16 + self.width, self.get_y())
