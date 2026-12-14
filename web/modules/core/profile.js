@@ -22,7 +22,7 @@ async function changePhoto(me) {
 }
 
 function view(me) {
-  const role = me.tenant ? (me.business_name || "Team") : me.role === "admin" ? "Platform operator" : me.role;
+  const role = me.role_label || (me.tenant ? (me.business_name || "Team") : me.role === "admin" ? "Platform operator" : me.role);
   return html`<section class="kit-profile">
     <div class="kit-profilebanner" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="kit-profilehead">
