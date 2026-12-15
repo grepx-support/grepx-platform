@@ -9,7 +9,7 @@ import { visible } from "../session.js";
 import { pins } from "../pins.js";
 import { state } from "../state.js";
 
-export const SHORTCUTS = [[["Ctrl", "K"], "Search pages, actions and records"], [["/"], "Search too"],
+export const SHORTCUTS = [[["Ctrl", "K"], "Search pages, actions and records"], [["/"], "Search (same as Ctrl + K)"],
   [["G", "then a letter"], "Go to a page (the letter is shown in search)"], [["Alt", "1-9"], "Open a pinned page (pin one with the star by its title)"],
   [["?"], "This list"], [["Esc"], "Close a dialog or search"]];
 
