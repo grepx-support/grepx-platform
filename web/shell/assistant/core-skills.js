@@ -14,8 +14,12 @@ import { words } from "./intent.js";
 export const greet = {
   id: "greet", hidden: true, words: ["hi", "hello", "hey", "morning", "afternoon", "evening", "thank", "thanks", "cheers"],
   test: (t) => (words(t).length <= 3 && /\b(hi|hello|hey|good (morning|afternoon|evening)|thanks?|thank you|cheers)\b/i.test(t) ? 0.9 : 0),
-  answer: (t, ctx, me) => ({ text: /thank|cheers/i.test(t) ? "Any time! Anything else?" : `Hello ${(ctx.me().name || "").split(" ")[0]}! Ask me about your business, or pick one:`,
-    chips: me.suggestions(4) }),
+  answer: (t, ctx, me) => {
+    if (/thank|cheers/i.test(t)) return { text: "Any time! Anything else?" };
+    const chips = me.suggestions(4);
+    const name = (ctx.me().name || "").split(" ")[0];
+    return { text: chips.length ? `Hello ${name}! Ask me about your business, or pick one:` : `Hello ${name}! Ask me about your business.`, chips };
+  },
 };
 
 export const help = {
