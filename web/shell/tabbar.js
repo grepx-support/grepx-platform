@@ -9,7 +9,7 @@
 // allows. Hidden on wider screens (ui.css), except in the Simple layout (kit/css/layouts.css). Labels in the edition's words.
 import { html, icon } from "../kit/index.js";
 import { word } from "./appearance.js";
-import { allowed } from "./session.js";
+import { allowed, visible } from "./session.js";
 import { state } from "./state.js";
 
 export function startTabbar() {
@@ -21,9 +21,11 @@ export function startTabbar() {
     const tabs = (state.product?.mobile_tabs || []).filter((t) => !t.perm || allowed({ auth: "staff", perm: t.perm }));
     bar.hidden = !(state.me && state.me.tenant) || !tabs.length;
     const here = location.hash.split("?")[0] || "#/";
+    const tabPaths = new Set(tabs.map((t) => (t.href || "").replace(/^#/, "")));
+    const extras = (state.routes || []).some((r) => r.nav && visible(r) && !tabPaths.has(r.path));
     bar.innerHTML = String(html`${tabs.slice(0, 4).map((t) => html`<a href="${t.href}" class="${here === t.href ? "on" : ""}">${icon(t.icon, { size: 22 })}<span>${word(state.product, t.label)}</span></a>`)}
-      <button type="button" data-more>${icon("menu", { size: 22 })}<span>More</span></button>`);
-    bar.querySelector("[data-more]").onclick = () => document.body.classList.toggle("nav-open");
+      ${extras ? html`<button type="button" data-more>${icon("menu", { size: 22 })}<span>More</span></button>` : ""}`);
+    bar.querySelector("[data-more]")?.addEventListener("click", () => document.body.classList.toggle("nav-open"));
   };
   window.addEventListener("hashchange", draw);
   return draw;
